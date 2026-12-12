@@ -20,3 +20,9 @@ The editor has a preview mode button (top right) that cycles Code, Split and Pre
 Previews: HTML apps, React (.jsx), JavaScript (console), CSS, Python (runs in the browser), Markdown, SVG, JSON tree, CSV tables, Mermaid diagrams, Android XML layouts (approximate phone screen), 3D models (.obj, .stl, .glb, .gltf), images, audio and video.
 
 Native Kotlin, Java, Dart and Swift code cannot run in a browser. Preview those screens as an Android XML layout or a web/React version. Libraries for React, Python and 3D load from a CDN, so those previews need internet the first time.
+
+## Mixed languages
+- **Multi-file projects:** an HTML file's linked `.css`, `.js`, `.py`, `.sql` files and images are pulled in from your open files. Editing `style.css` or `app.js` previews the HTML page that uses it.
+- **Embedded Python and SQL in HTML:** `<script type="text/python">` and `<script type="text/sql">` blocks run in order, share one SQLite database (`db` in Python), and show their output under the block. Page JavaScript can call `await sql("select ...")` and `await py("code")`.
+- **Python files** can `import` other project files and use `db`. `.sql` files run on their own and show result tables.
+- Use the **Demo** button in the menu for a working example. Java source cannot run in a browser (JavaScript can).
