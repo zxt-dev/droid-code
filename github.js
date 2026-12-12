@@ -9,7 +9,7 @@ const hs=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;retur
 async function api(p,o){o=o||{};const r=await fetch(p[0]==='/'?'https://api.github.com'+p:p,Object.assign({},o,{headers:Object.assign({Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'},o.headers)}));if(!r.ok){const t=await r.json().catch(()=>({}));throw new Error(r.status+' '+(t.message||r.statusText))}return r.json()}
 const changed=()=>Object.keys(G()).filter(n=>n in S.files&&hs(S.files[n])!==G()[n].h);
 function render(){
- if(!tok){P().innerHTML='<b>Connect GitHub</b><div style="color:var(--m);font-size:13px">Create a fine-grained token with Contents: read and write, Actions: read and Metadata: read, then paste it here. It is stored only on this device.</div><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" style="color:var(--a)">Create a token on GitHub</a><input id="gt" type="password" placeholder="Paste token" autocomplete="off"><button id="gc">Connect</button>';return}
+ if(!tok){P().innerHTML='<b>Connect GitHub</b><div style="color:var(--m);font-size:14px">Step 1: sign in to GitHub and tap Generate token (settings are pre-filled).</div><button id="gT" style="background:#238636;border-color:#238636;min-height:48px">1. Create token on GitHub</button><div style="color:var(--m);font-size:14px">Step 2: copy the token, come back here and paste it.</div><button id="gV" style="min-height:48px">2. Paste token from clipboard</button><div class="row"><input id="gt" type="password" placeholder="or paste token here" autocomplete="off"><button id="gc">Connect</button></div>';return}
  if(!me){P().textContent='Loading...';api('/user').then(u=>{me=u;return loadRepos()}).catch(x=>{msg(x.message);tok='';localStorage.removeItem(K);render()});return}
  draw();status()}
 function draw(){
@@ -44,12 +44,16 @@ async function pushAs(){const cur=G()[S.act],v=prompt('Push '+S.act+' to (owner/
 el.addEventListener('click',async e=>{
  if(e.target===el)return hide();
  const b=e.target.closest('button');if(!b)return;
- if(b.id==='gc'){tok=document.getElementById('gt').value.trim();if(!tok)return;localStorage.setItem(K,tok);me=null;render()}
+ if(b.id==='gT')openUrl(TURL);else if(b.id==='gV')paste();else if(b.id==='gc'){tok=document.getElementById('gt').value.trim();if(!tok)return;localStorage.setItem(K,tok);me=null;render()}
  else if(b.id==='gX'){tok='';me=null;repos=null;localStorage.removeItem(K);render()}
  else if(b.id==='gR'){try{await loadRepos()}catch(x){msg(x.message)}}
  else if(b.id==='gC')commit();
  else if(b.id==='gP')pushAs();
  else if(b.dataset.o!==undefined)openRepo(repos[+b.dataset.o]);
- else if(b.dataset.l!==undefined){const r=repos[+b.dataset.l];window.open('https://'+r.owner.login+'.github.io/'+(r.name.toLowerCase()===r.owner.login.toLowerCase()+'.github.io'?'':r.name+'/'),'_blank')}});
-document.getElementById('bG').onclick=()=>{show(el);render()};
+ else if(b.dataset.l!==undefined){const r=repos[+b.dataset.l];openUrl('https://'+r.owner.login+'.github.io/'+(r.name.toLowerCase()===r.owner.login.toLowerCase()+'.github.io'?'':r.name+'/'))}});
+const TURL='https://github.com/settings/tokens/new?scopes=repo,workflow&description=Droid%20Code&default_expires_at=90';
+const openUrl=u=>{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.Browser)C.Plugins.Browser.open({url:u});else window.open(u,'_blank')};
+async function paste(q){try{const t=((await navigator.clipboard.readText())||'').trim();if(/^(ghp_|github_pat_|gho_|ghu_)\w+$/.test(t)){tok=t;localStorage.setItem(K,tok);me=null;render()}else if(!q)msg('Copy the token first, then tap again')}catch(x){if(!q)msg('Cannot read the clipboard. Long-press the box and paste.')}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!el.hidden&&!tok)paste(true)});
+const go=()=>{show(el);render()};['bG','bGH'].forEach(i=>document.getElementById(i).onclick=go);
 })();
