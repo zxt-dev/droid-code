@@ -57,12 +57,12 @@ body.m2 #sym{display:none}
 <div id="sym"></div>
 <div id="st"><span id="ps"></span><span id="lb"></span></div>
 <div class="ov" id="sheet" hidden><div class="pane">
-<div class="row"><button id="bN">＋ New</button><button id="bO">Open</button><button id="bD">Demo</button><button id="bS">Save</button><button id="fm">A−</button><button id="fp">A+</button><button id="bI" hidden>Install app</button></div>
+<div class="row"><button id="bN">＋ New</button><button id="bO">Open</button><button id="bD">Demo</button><button id="bG">GitHub</button><button id="bS">Save</button><button id="fm">A−</button><button id="fp">A+</button><button id="bI" hidden>Install app</button></div>
 <div id="list"></div></div></div>
 <div class="ov" id="run" hidden><div class="row" style="padding:6px;background:var(--p)"><b style="flex:1;padding-left:6px">Preview</b><button id="rc">✕ Close</button></div><iframe id="fr" sandbox="allow-scripts allow-modals allow-forms"></iframe></div>
 <div id="toast"></div>
 <input type="file" id="pick" multiple hidden>
-<script src="preview.js"></script>
+<script src="preview.js"></script><script src="github.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=$('ta'),H=$('hl'),G=$('gut');
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
