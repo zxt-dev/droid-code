@@ -71,7 +71,7 @@ function build(n,e,c){const B=BIN[n];
  if(/^(mp4|webm)$/.test(e))return DK+'<video src="'+B+'" controls style="max-width:100%"></video>';
  if(/^(mp3|wav|ogg)$/.test(e))return DK+'<audio src="'+B+'" controls></audio>';
  if(/^(glb|gltf|stl|obj)$/.test(e))return m3d(e,B,c);
- if(e==='html'||e==='htm')return mixDoc(c);
+ if(e==='nb')return nbDoc(c);if(e==='html'||e==='htm')return mixDoc(c);
  if(e==='svg')return DK+'<div style="text-align:center;background:#fff">'+c+'</div>';
  if(e==='md'||e==='markdown')return DK+'<div id=o></div>'+SC(CDN.marked)+JS('o.innerHTML=marked.parse('+J(c)+')');
  if(e==='jsx'||e==='tsx')return react(c);
@@ -88,7 +88,7 @@ const MN=['Code only','Split view','Preview only'],MI=['⌨','◫','👁'];
 function setMode(m){S.mode=m;document.body.className='m'+m;$('pv').hidden=!m;$('ed').style.display=m===2?'none':'';$('bR').textContent=MI[m];persist();if(m)pvNow()}
 function cyc(){setMode(((S.mode==null?1:S.mode)+1)%3);msg(MN[S.mode])}
 let pt;function pvSoon(now){if(S.mode==null)return setMode(1);if(BIN[S.act]&&S.mode!==2)return setMode(2);if(S.mode){clearTimeout(pt);pt=setTimeout(pvNow,now?0:600)}}
-function pvNow(){const n=S.act,e=ext(n);let d;try{const hk=/^html?$/.test(e)?null:Object.keys(S.files).find(k=>/\.html?$/i.test(k)&&S.files[k].indexOf(n)>=0);d=hk?build(hk,ext(hk),S.files[hk]):build(n,e,T.value)}catch(x){d=DK+'<pre style="color:#ff7b72">'+esc(String(x))+'</pre>'}$('pf').srcdoc=d}
+function pvNow(){const n=S.act,e=ext(n);document.body.classList.toggle('nb',e==='nb');let d;try{const hk=/^html?$/.test(e)?null:Object.keys(S.files).find(k=>/\.html?$/i.test(k)&&S.files[k].indexOf(n)>=0);d=hk?build(hk,ext(hk),S.files[hk]):build(n,e,T.value)}catch(x){d=DK+'<pre style="color:#ff7b72">'+esc(String(x))+'</pre>'}$('pf').srcdoc=d}
 
 const SETUP=String.raw`import sqlite3,json,textwrap
 db=sqlite3.connect(":memory:")
@@ -149,3 +149,65 @@ b.onclick=async()=>{const x=await sql("select name from game order by score desc
 </body></html>
 `;
 document.getElementById('bD').onclick=()=>{hide();newFile('mixed-demo.html',DEMO)};
+
+const NBCSS='.cell{border:1px solid #30363d;border-radius:10px;margin:10px 0;background:#0d1117}.hd{display:flex;gap:6px;padding:6px;background:#161b22;border-radius:10px 10px 0 0;align-items:center}.cell textarea{display:block;width:100%;box-sizing:border-box;background:#0d1117;color:#e6edf3;border:0;font:14px ui-monospace,monospace;padding:8px;resize:none;outline:0;min-height:60px;white-space:pre;overflow:auto}.out{padding:8px;border-top:1px solid #30363d;font-size:14px}.out:empty{display:none}#bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;background:#0d1117;padding:6px 0}button,select{font:inherit;background:#21262d;color:#e6edf3;border:1px solid #30363d;border-radius:8px;min-height:36px;min-width:36px;padding:0 10px}#st{position:fixed;right:6px;bottom:6px;background:#161b22;color:#8b949e;font:12px monospace;padding:4px 8px;border-radius:6px;display:none}';
+const NBJS=String.raw`var RAW=__NB__,FILES=__F__,SETUP=__S__,PYURL=__PY__,MDURL=__MD__,cells=[],PYO=null,pyP=null,tm,AF=Object.getPrototypeOf(async function(){}).constructor;
+var root=document.getElementById("nb"),stt=document.getElementById("st");
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function btn(t,f){var b=el("button",null,t);b.onclick=f;return b}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function setSt(t){stt.textContent=t;stt.style.display=t?"block":"none"}
+function norm(s){s=(s||"").toLowerCase();return{py:"python",python:"python",sql:"sql",js:"js",javascript:"js",html:"html",md:"md",markdown:"md",text:"md"}[s]||"python"}
+function parse(t){var o=[],cur=null;t.split("\n").forEach(function(l){var m=/^#%%\s*(\w*)/.exec(l);if(m){cur={l:norm(m[1]),c:[]};o.push(cur)}else{if(!cur){if(!l.trim())return;cur={l:"python",c:[]};o.push(cur)}cur.c.push(l)}});return o.map(function(x){return{l:x.l,c:x.c.join("\n").replace(/\n+$/,"")}})}
+function ser(){return cells.map(function(c){return "#%% "+c.l+"\n"+c.c}).join("\n")+"\n"}
+function sync(){clearTimeout(tm);tm=setTimeout(function(){parent.postMessage({nb:ser()},"*")},300)}
+function fit(t){t.style.height="auto";t.style.height=Math.max(60,t.scrollHeight)+"px"}
+function loadJs(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("Could not load "+u+" (internet needed)"))};document.head.appendChild(s)})}
+function tbl(r){return "<table style='border-collapse:collapse;margin:6px 0'><tr>"+r.cols.map(function(c){return "<th style='border:1px solid #888;padding:4px 8px'>"+esc(c)+"</th>"}).join("")+"</tr>"+r.rows.map(function(x){return "<tr>"+x.map(function(v){return "<td style='border:1px solid #888;padding:4px 8px'>"+esc(v)+"</td>"}).join("")+"</tr>"}).join("")+"</table>"}
+function ensurePy(){if(!pyP){pyP=(async function(){setSt("Loading Python (first time ~10 MB)...");await loadJs(PYURL);PYO=await loadPyodide();for(var k in FILES)PYO.FS.writeFile(k,FILES[k]);await PYO.runPythonAsync(SETUP);
+window.py=function(c){return PYO.runPythonAsync(c)};
+window.sql=async function(q){var r=JSON.parse(PYO.globals.get("__sql")(q)),l=r[r.length-1];return l?l.rows.map(function(x){var o={};l.cols.forEach(function(c,i){o[c]=x[i]});return o}):[]};
+setSt("")})();pyP.catch(function(){pyP=null;setSt("")})}return pyP}
+async function runCell(i){var c=cells[i],od=document.getElementById("o"+i),pre,oc=console.log,oe=console.error;od.innerHTML="";
+function w(t,err){if(!pre){pre=el("pre");pre.style.cssText="margin:0;white-space:pre-wrap";od.appendChild(pre)}var s=el("div",null,t);if(err)s.style.color="#ff7b72";pre.appendChild(s)}
+try{
+if(c.l==="md"){if(!window.marked)await loadJs(MDURL);od.innerHTML=marked.parse(c.c)}
+else if(c.l==="html"){od.appendChild(document.createRange().createContextualFragment(c.c))}
+else if(c.l==="sql"){await ensurePy();var r=JSON.parse(PYO.globals.get("__sql")(c.c));od.innerHTML=r.map(tbl).join("")||"<i>OK</i>"}
+else if(c.l==="python"){await ensurePy();PYO.setStdout({batched:function(s){w(s)}});PYO.setStderr({batched:function(s){w(s,1)}});var v=await PYO.runPythonAsync(PYO.globals.get("__dd")(c.c));if(v!==undefined&&v!==null)w(String(v))}
+else{if(/\b(sql|py)\(/.test(c.c))await ensurePy();
+console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};console.error=function(){w([].join.call(arguments," "),1)};
+var v2=/\bawait\b/.test(c.c)?await new AF(c.c)():(0,eval)(c.c);if(v2!==undefined)w(typeof v2==="object"?JSON.stringify(v2,null,1):String(v2))}
+}catch(x){w(String(x.message||x),1)}finally{console.log=oc;console.error=oe}}
+function mv(i,d){var j=i+d;if(j<0||j>=cells.length)return;var t=cells[i];cells[i]=cells[j];cells[j]=t;draw();sync()}
+function draw(){root.innerHTML="";cells.forEach(function(c,i){var d=el("div","cell"),h=el("div","hd"),s=el("select");
+["python","sql","js","html","md"].forEach(function(k){var o=el("option",null,{python:"Python",sql:"SQL",js:"JS",html:"HTML",md:"Text"}[k]);o.value=k;if(k===c.l)o.selected=true;s.appendChild(o)});
+s.onchange=function(){c.l=s.value;sync()};
+h.appendChild(btn("▶",function(){runCell(i)}));h.appendChild(s);var sp=el("span");sp.style.flex="1";h.appendChild(sp);
+h.appendChild(btn("↑",function(){mv(i,-1)}));h.appendChild(btn("↓",function(){mv(i,1)}));h.appendChild(btn("✕",function(){cells.splice(i,1);draw();sync()}));
+var t=el("textarea");t.value=c.c;t.spellcheck=false;t.setAttribute("autocapitalize","off");t.setAttribute("autocorrect","off");t.oninput=function(){c.c=t.value;fit(t);sync()};
+var o=el("div","out");o.id="o"+i;d.appendChild(h);d.appendChild(t);d.appendChild(o);root.appendChild(d);fit(t)})}
+var bar=document.getElementById("bar");
+bar.appendChild(btn("▶ Run all",async function(){for(var i=0;i<cells.length;i++)await runCell(i)}));
+[["python","+ Python"],["sql","+ SQL"],["js","+ JS"],["html","+ HTML"],["md","+ Text"]].forEach(function(a){bar.appendChild(btn(a[1],function(){cells.push({l:a[0],c:""});draw();sync();window.scrollTo(0,document.body.scrollHeight)}))});
+cells=parse(RAW);if(!cells.length)cells=[{l:"python",c:""}];draw();`;
+function nbDoc(c){return DK+'<style>'+NBCSS+'</style><div id=bar></div><div id=nb></div><div id=st></div>'+JS(NBJS.replace('__NB__',()=>J(c)).replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)).replace('__PY__',()=>J(CDN.py)).replace('__MD__',()=>J(CDN.marked)))}
+addEventListener('message',e=>{const d=e.data;if(d&&typeof d.nb==='string'&&e.source===$('pf').contentWindow&&ext(S.act)==='nb'){T.value=d.nb;S.files[S.act]=d.nb;upd();persist()}});
+const NBDEMO=String.raw`#%% md
+# Notebook demo
+Edit any cell, tap the play button to run it, or Run all.
+#%% sql
+CREATE TABLE game(name TEXT, score INT);
+INSERT INTO game VALUES('Ana',90),('Ben',75),('Cy',82);
+SELECT * FROM game ORDER BY score DESC;
+#%% python
+avg = db.execute("select avg(score) from game").fetchone()[0]
+print("Average:", avg)
+avg
+#%% js
+const top = await sql("select name from game order by score desc limit 1");
+console.log("Top player:", top[0].name)
+#%% html
+<b style="color:#58a6ff">HTML cells render live</b>
+`;
+document.getElementById('bNB').onclick=()=>{hide();newFile('notebook.nb',NBDEMO);setTimeout(()=>{setMode(2);msg('Edit cells here. Use the view button to see the code.')},120)};
