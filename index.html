@@ -42,11 +42,18 @@ input{font:16px system-ui,sans-serif;color:var(--t);background:var(--bg);border:
 #run iframe{flex:1;border:0;background:#fff}
 #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:20px;z-index:20;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .k{color:#ff7b72}.s{color:#a5d6ff}.c{color:#8b949e;font-style:italic}.n{color:#79c0ff}.f{color:#d2a8ff}.t{color:#7ee787}.a{color:#ffa657}
+#main{flex:1;display:flex;flex-direction:column;min-height:0}
+#pv{flex:1;border-top:2px solid var(--a);display:flex;min-height:0}
+#pv[hidden]{display:none}
+#pv iframe{flex:1;border:0;background:#fff;width:100%}
+body.m2 #sym{display:none}
+@media (orientation:portrait) and (max-height:560px){body.m1 #pv{display:none}}
+@media (orientation:landscape) and (min-width:700px){#main{flex-direction:row}#pv{border-top:0;border-left:2px solid var(--a)}}
 </style></head><body>
-<div id="top"><button id="bM" aria-label="Menu">☰</button><div id="fn"></div><button id="bF" aria-label="Find">🔍</button><button id="bR" aria-label="Run" style="background:#238636;border-color:#238636">▶</button></div>
+<div id="top"><button id="bM" aria-label="Menu">☰</button><div id="fn"></div><button id="bF" aria-label="Find">🔍</button><button id="bR" aria-label="Preview mode">◫</button></div>
 <div id="tabs"></div>
 <div id="fb" hidden><input id="q" placeholder="Find" autocapitalize="off" autocomplete="off"><input id="rp" placeholder="Replace" autocapitalize="off" autocomplete="off"><button id="fnx" title="Next">↓</button><button id="r1" title="Replace">⇄</button><button id="ra" title="Replace all">⇉</button></div>
-<div id="ed"><div id="gut"></div><div id="wrap"><pre id="hl"></pre><textarea id="ta" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea></div></div>
+<div id="main"><div id="ed"><div id="gut"></div><div id="wrap"><pre id="hl"></pre><textarea id="ta" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea></div></div><div id="pv" hidden><iframe id="pf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
 <div id="sym"></div>
 <div id="st"><span id="ps"></span><span id="lb"></span></div>
 <div class="ov" id="sheet" hidden><div class="pane">
@@ -55,6 +62,7 @@ input{font:16px system-ui,sans-serif;color:var(--t);background:var(--bg);border:
 <div class="ov" id="run" hidden><div class="row" style="padding:6px;background:var(--p)"><b style="flex:1;padding-left:6px">Preview</b><button id="rc">✕ Close</button></div><iframe id="fr" sandbox="allow-scripts allow-modals allow-forms"></iframe></div>
 <div id="toast"></div>
 <input type="file" id="pick" multiple hidden>
+<script src="preview.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=$('ta'),H=$('hl'),G=$('gut');
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -91,7 +99,7 @@ function upd(){H.innerHTML=hi(T.value,curLang())+'\n';const n=T.value.split('\n'
 function rPos(){const s=T.selectionStart,b=T.value.slice(0,s);$('ps').textContent='Ln '+b.split('\n').length+', Col '+(s-b.lastIndexOf('\n'));$('lb').textContent=(ext(S.act)||'txt').toUpperCase()+' · '+nl+' lines'}
 function rTabs(){$('tabs').innerHTML=S.open.map(n=>'<div class="tab'+(n===S.act?' on':'')+'" data-n="'+esc(n)+'"><span>'+esc(n)+'</span><b data-x="'+esc(n)+'">✕</b></div>').join('');const o=$('tabs').querySelector('.on');if(o)o.scrollIntoView({inline:'nearest',block:'nearest'})}
 function rList(){$('list').innerHTML=Object.keys(S.files).map(n=>'<div class="fi" data-n="'+esc(n)+'"><span>'+esc(n)+'</span><button data-r="1">✎</button><button data-d="1">🗑</button></div>').join('')}
-function openFile(n){S.act=n;if(!S.open.includes(n))S.open.push(n);T.value=S.files[n];T.scrollTop=T.scrollLeft=0;$('fn').textContent=n;rTabs();upd();sync();persist()}
+function openFile(n){S.act=n;if(!S.open.includes(n))S.open.push(n);T.value=S.files[n];T.scrollTop=T.scrollLeft=0;$('fn').textContent=n;rTabs();upd();sync();persist();pvSoon(1)}
 function uniq(n){if(!(n in S.files))return n;const d=n.lastIndexOf('.'),b=d>0?n.slice(0,d):n,e=d>0?n.slice(d):'';let i=2;while((b+'-'+i+e) in S.files)i++;return b+'-'+i+e}
 function newFile(n,c){n=uniq(n);S.files[n]=c||'';openFile(n)}
 function closeTab(n){const i=S.open.indexOf(n);S.open.splice(i,1);if(!S.open.length)newFile('untitled.txt');else if(n===S.act)openFile(S.open[Math.max(0,i-1)]);else{rTabs();persist()}}
@@ -99,7 +107,7 @@ function ren(n){const v=(prompt('File name',n)||'').trim();if(!v||v===n)return;i
 function del(n){if(!confirm('Delete '+n+'?'))return;delete S.files[n];S.open=S.open.filter(x=>x!==n);const k=Object.keys(S.files);if(!k.length)newFile('untitled.txt');else if(n===S.act)openFile(S.open[0]||k[0]);else{rTabs();persist()}rList()}
 function sync(){H.scrollTop=T.scrollTop;H.scrollLeft=T.scrollLeft;G.scrollTop=T.scrollTop}
 T.addEventListener('scroll',sync);
-let sv;T.addEventListener('input',()=>{S.files[S.act]=T.value;upd();clearTimeout(sv);sv=setTimeout(persist,400)});
+let sv;T.addEventListener('input',()=>{S.files[S.act]=T.value;upd();pvSoon();clearTimeout(sv);sv=setTimeout(persist,400)});
 document.addEventListener('selectionchange',()=>{if(document.activeElement===T)rPos()});
 function ins(s){T.focus();if(!document.execCommand('insertText',false,s)){T.setRangeText(s,T.selectionStart,T.selectionEnd,'end');T.dispatchEvent(new Event('input'))}}
 T.addEventListener('beforeinput',e=>{
@@ -127,7 +135,7 @@ $('sheet').onclick=e=>{
  if(e.target.dataset.r)ren(n);else if(e.target.dataset.d)del(n);else{hide();openFile(n)}};
 $('bN').onclick=()=>{const v=(prompt('New file name','untitled.js')||'').trim();if(v){hide();newFile(v)}};
 $('bO').onclick=()=>$('pick').click();
-$('pick').onchange=async e=>{for(const f of e.target.files){try{newFile(f.name,await f.text())}catch(x){msg('Cannot read '+f.name)}}e.target.value='';hide()};
+$('pick').onchange=async e=>{for(const f of e.target.files){try{if(BINX.test(ext(f.name))){const n=uniq(f.name);BIN[n]=await new Promise(r=>{const o=new FileReader();o.onload=()=>r(o.result);o.readAsDataURL(f)});newFile(n,'(binary file: preview only, lost when the app closes)')}else newFile(f.name,await f.text())}catch(x){msg('Cannot read '+f.name)}}e.target.value='';hide()};
 function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([T.value],{type:'text/plain'}));a.download=S.act;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Saved to Downloads')}
 $('bS').onclick=dl;
 function setFs(d){S.fs=Math.max(11,Math.min(26,(S.fs||15)+d));document.documentElement.style.setProperty('--fs',S.fs+'px');persist()}
@@ -145,12 +153,12 @@ function runIt(){const e=ext(S.act),c=T.value;let d;
  else if(e==='css')d='<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><style>'+c+'</style><body><h1>Heading</h1><p>Paragraph with a <a href="#">link</a>.</p><button>Button</button>';
  else return msg('Run supports .html .js .css');
  $('fr').srcdoc=d;show($('run'))}
-$('bR').onclick=runIt;$('rc').onclick=hide;
+$('bR').onclick=cyc;$('rc').onclick=hide;
 addEventListener('keydown',e=>{
  if(e.key==='Tab'&&e.target===T){e.preventDefault();ins('  ')}
  else if(e.ctrlKey&&e.key==='s'){e.preventDefault();dl()}
  else if(e.ctrlKey&&e.key==='f'){e.preventDefault();tf()}
- else if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();runIt()}
+ else if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();cyc()}
  else if(e.key==='Escape')hide()});
 let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('bI').hidden=false});
 $('bI').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('bI').hidden=true};
