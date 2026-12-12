@@ -1,0 +1,91 @@
+const BIN={},BINX=/^(glb|stl|png|jpe?g|gif|webp|bmp|ico|mp3|wav|ogg|mp4|webm)$/;
+const J=v=>JSON.stringify(v).replace(/</g,'\\u003c');
+const DK='<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>body{margin:0;padding:12px;background:#0d1117;color:#e6edf3;font:15px system-ui,sans-serif}a{color:#58a6ff}pre,code{background:#161b22;border-radius:6px}pre{padding:10px;overflow:auto;white-space:pre-wrap}table{border-collapse:collapse}td,th{border:1px solid #30363d;padding:6px 10px}summary{cursor:pointer}</style>';
+const SC=u=>'<script src="'+u+'"></script>',JS=s=>'<script>'+s+'</script>';
+const CDN={react:'https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js',dom:'https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js',babel:'https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js',marked:'https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js',mermaid:'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js',py:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js',three:'https://cdn.jsdelivr.net/npm/three@0.128.0/'};
+const ERRJS=String.raw`onerror=function(m,s,l){var d=document.createElement("div");d.style.cssText="position:fixed;left:0;right:0;bottom:0;background:#b62324;color:#fff;font:12px monospace;padding:6px 10px;z-index:99999;white-space:pre-wrap";d.textContent="Error: "+m+" (line "+l+")";(document.body||document.documentElement).appendChild(d)};`;
+const CONS=String.raw`var o=document.getElementById("o");function w(t,c){var d=document.createElement("div");d.style.color=c||"inherit";d.textContent=t;o.appendChild(d)}console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};console.error=function(){w([].join.call(arguments," "),"#ff7b72")};onerror=function(m,s,l){w("Error: "+m+" (line "+l+")","#ff7b72")};`;
+const TREE=String.raw`var t=__T__;function R(v,k){var p=k===undefined?"":"<span style=color:#79c0ff>"+k+"</span>: ";if(v&&typeof v==="object"){var a=Array.isArray(v),en=Object.entries(v);return "<details open style=margin-left:14px><summary>"+p+(a?"["+en.length+"]":"{"+en.length+"}")+"</summary>"+en.map(function(x){return R(x[1],x[0])}).join("")+"</details>"}return "<div style=margin-left:28px>"+p+"<span style=color:"+(typeof v==="string"?"#a5d6ff":"#ff7b72")+">"+String(typeof v==="string"?JSON.stringify(v):v).replace(/</g,"&lt;")+"</span></div>"}
+try{document.getElementById("o").innerHTML=R(JSON.parse(t))}catch(x){document.getElementById("o").innerHTML="<pre style=color:#ff7b72>"+x.message+"</pre>"}`;
+const PY=String.raw`(async function(){var o=document.getElementById("o"),t="";try{var p=await loadPyodide();function w(s){t+=s+"\n";o.textContent=t}p.setStdout({batched:w});p.setStderr({batched:w});o.textContent="";await p.runPythonAsync(__C__);if(!t)o.textContent="(no output)"}catch(x){o.textContent=String(x)}})()`;
+const VIEW=String.raw`var e=EXT,src=SRC,L=document.getElementById("m"),R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.setPixelRatio(devicePixelRatio);document.body.appendChild(R.domElement);
+var S=new THREE.Scene();S.background=new THREE.Color(0x0d1117);var C=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.01,1e5);
+S.add(new THREE.HemisphereLight(0xffffff,0x444455,1));var dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(3,5,4);S.add(dl);
+var O=new THREE.OrbitControls(C,R.domElement);O.enableDamping=true;
+var mat=new THREE.MeshStandardMaterial({color:0x58a6ff,roughness:.5,metalness:.1,side:THREE.DoubleSide});
+function add(o){var gl=e==="glb"||e==="gltf";o.traverse(function(x){if(x.isMesh){if(x.geometry&&!x.geometry.attributes.normal)x.geometry.computeVertexNormals();if(!gl)x.material=mat}});
+var b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3()),m=Math.max(s.x,s.y,s.z)||1;
+o.position.sub(c);S.add(o);var g=new THREE.GridHelper(m*2,20,0x30363d,0x21262d);g.position.y=-s.y/2;S.add(g);
+C.position.set(m*1.2,m*.9,m*1.5);C.near=m/100;C.far=m*100;C.updateProjectionMatrix();O.update();L.textContent="Drag to rotate, pinch to zoom"}
+fetch(src).then(function(r){return r.arrayBuffer()}).then(function(b){
+if(e==="obj")add(new THREE.OBJLoader().parse(new TextDecoder().decode(b)));
+else if(e==="stl")add(new THREE.Mesh(new THREE.STLLoader().parse(b),mat));
+else new THREE.GLTFLoader().parse(e==="gltf"?new TextDecoder().decode(b):b,"",function(g){add(g.scene)},function(er){L.textContent="Error: "+er.message})
+}).catch(function(er){L.textContent="Error: "+er});
+(function a(){requestAnimationFrame(a);O.update();R.render(S,C)})();
+addEventListener("resize",function(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});`;
+function inj(c){const s=JS(ERRJS);return /<head[^>]*>|<html[^>]*>/i.test(c)?c.replace(/<head[^>]*>|<html[^>]*>/i,m=>m+s):s+c}
+function m3d(e,B,c){const src=B||'data:text/plain;base64,'+btoa(unescape(encodeURIComponent(c)));
+ return DK.replace('padding:12px','padding:0;overflow:hidden')+'<div id=m style="position:fixed;top:8px;left:8px;font:12px sans-serif;color:#8b949e">Loading model...</div>'+['build/three.min.js','examples/js/controls/OrbitControls.js','examples/js/loaders/OBJLoader.js','examples/js/loaders/STLLoader.js','examples/js/loaders/GLTFLoader.js'].map(f=>SC(CDN.three+f)).join('')+JS(VIEW.replace('EXT',()=>J(e)).replace('SRC',()=>J(src)))}
+function react(c){
+ const code=c.replace(/^\s*import\s[^;]*?from\s*['"][^'"]+['"];?\s*$/gm,'').replace(/^\s*import\s*['"][^'"]+['"];?\s*$/gm,'').replace(/export\s+default\s+/,'window.__A=').replace(/^export\s+/gm,'');
+ return '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:system-ui,sans-serif}</style><div id=root></div>'+JS(ERRJS)+SC(CDN.react)+SC(CDN.dom)+SC(CDN.babel)+'<script type="text/babel">const {useState,useEffect,useRef,useMemo,useCallback,useReducer,useContext,createContext,Fragment}=React;\n'+code.replace(/<\/script/gi,'<\\/script')+'\n;ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(window.__A||(typeof App!=="undefined"?App:function(){return null})))</script>'}
+function csv(c,d){const r=d===','?/,(?=(?:[^"]*"[^"]*")*[^"]*$)/:/\t/;return DK+'<div style="overflow:auto"><table>'+c.trim().split(/\r?\n/).map((l,i)=>{const t=i?'td':'th';return '<tr>'+l.split(r).map(x=>'<'+t+'>'+esc(x.replace(/^"|"$/g,''))+'</'+t+'>').join('')+'</tr>'}).join('')+'</table></div>'}
+function droid(c){
+ const x=new DOMParser().parseFromString(c,'text/xml');
+ if(x.querySelector('parsererror'))return DK+'<pre style="color:#ff7b72">XML error: check for a missing closing tag.</pre>';
+ const A=(e,k)=>e.getAttribute('android:'+k)||'',N=v=>{const m=/^(-?[\d.]+)(dp|dip|sp|px)?$/.exec(v);return m?m[1]+'px':''},
+ C=v=>/^#/.test(v)?(v.length===9?'#'+v.slice(3)+v.slice(1,3):v):'',
+ M={padding:'padding',paddingTop:'padding-top',paddingBottom:'padding-bottom',paddingLeft:'padding-left',paddingRight:'padding-right',paddingStart:'padding-left',paddingEnd:'padding-right',layout_margin:'margin',layout_marginTop:'margin-top',layout_marginBottom:'margin-bottom',layout_marginLeft:'margin-left',layout_marginRight:'margin-right',layout_marginStart:'margin-left',layout_marginEnd:'margin-right'};
+ function node(e,ph){
+  const t=e.tagName.split('.').pop(),k=[...e.children],s=['box-sizing:border-box','align-items:flex-start'],a=v=>s.push(v);
+  const w=A(e,'layout_width'),h=A(e,'layout_height'),wt=A(e,'layout_weight'),g=A(e,'gravity'),lg=A(e,'layout_gravity');
+  const hor=A(e,'orientation')==='horizontal'||(t==='LinearLayout'&&!A(e,'orientation'));
+  if(wt)a('flex:'+wt+' 1 0');
+  if(w==='match_parent')a(ph?(wt?'':'flex:1 1 0'):'align-self:stretch');else if(N(w))a('width:'+N(w));
+  if(h==='match_parent')a(ph?'align-self:stretch':(wt?'':'flex:1 1 0'));else if(N(h))a('height:'+N(h));
+  for(const q in M){const v=N(A(e,q));if(v)a(M[q]+':'+v)}
+  const bg=C(A(e,'background')),tc=C(A(e,'textColor')),ts=N(A(e,'textSize')),st=A(e,'textStyle');
+  if(bg)a('background:'+bg);if(tc)a('color:'+tc);if(ts)a('font-size:'+ts);
+  if(/bold/.test(st))a('font-weight:700');if(/italic/.test(st))a('font-style:italic');
+  if(/center/.test(lg))a('align-self:center');else if(/end|right/.test(lg))a('align-self:flex-end');
+  const ctr=/\bcenter\b/.test(g),ch=ctr||/center_horizontal/.test(g),cv=ctr||/center_vertical/.test(g);
+  if(ch)a(hor?'justify-content:center':'align-items:center');
+  if(cv)a(hor?'align-items:center':'justify-content:center');
+  if(ch&&!k.length)a('text-align:center');
+  if(/end|right/.test(g)&&!k.length)a('text-align:right');
+  const raw=e.getAttribute('tools:text')||A(e,'text'),txt=esc(raw.replace(/^@(string\/)?/,'')).replace(/\\n/g,'<br>'),hint=esc(A(e,'hint').replace(/^@(string\/)?/,'')),Z=s.join(';');
+  if(k.length||/Layout$|ScrollView|CardView/.test(t)){
+   const ex=/CardView/.test(t)?';background:#fff;border-radius:12px;box-shadow:0 2px 6px #0003':/ScrollView/.test(t)?';overflow:auto':'';
+   return '<div style="display:flex;flex-direction:'+(hor?'row':'column')+ex+';'+Z+'">'+k.map(n=>node(n,hor)).join('')+'</div>'}
+  if(/Button/.test(t)&&!/Image/.test(t))return '<button style="background:#6750a4;color:#fff;border:0;border-radius:20px;padding:10px 20px;font:inherit;'+Z+'">'+txt+'</button>';
+  if(/EditText/.test(t))return '<input placeholder="'+hint+'" value="'+esc(raw)+'" style="font:inherit;padding:10px;border:0;border-bottom:2px solid #6750a4;background:#f3edf7;'+Z+'">';
+  if(/^Image/.test(t))return '<div style="background:#ddd;min-width:48px;min-height:48px;display:flex;align-items:center;justify-content:center;color:#888;'+Z+'">&#128444;</div>';
+  if(/CheckBox|Radio|Switch|Toggle/.test(t))return '<label style="display:flex;gap:8px;align-items:center;'+Z+'"><input type="'+(/Radio/.test(t)?'radio':'checkbox')+'">'+txt+'</label>';
+  if(/Progress/.test(t))return '<progress style="'+Z+'"></progress>';
+  if(/Recycler|ListView|GridView/.test(t))return '<div style="border:2px dashed #bbb;padding:16px;color:#888;'+Z+'">'+t+'</div>';
+  return '<div style="'+Z+'">'+txt+'</div>'}
+ return '<!doctype html><meta charset=utf-8><style>body{margin:0;padding:12px;background:#1b1f24;font:14px Roboto,system-ui,sans-serif}</style><div style="width:360px;max-width:100%;min-height:640px;margin:0 auto;background:#fff;color:#212121;border-radius:20px;display:flex;flex-direction:column;overflow:hidden">'+node(x.documentElement,false)+'</div>'}
+function build(n,e,c){const B=BIN[n];
+ if(/^(png|jpe?g|gif|webp|bmp|ico)$/.test(e))return DK+'<img src="'+B+'" style="max-width:100%">';
+ if(/^(mp4|webm)$/.test(e))return DK+'<video src="'+B+'" controls style="max-width:100%"></video>';
+ if(/^(mp3|wav|ogg)$/.test(e))return DK+'<audio src="'+B+'" controls></audio>';
+ if(/^(glb|gltf|stl|obj)$/.test(e))return m3d(e,B,c);
+ if(e==='html'||e==='htm')return inj(c);
+ if(e==='svg')return DK+'<div style="text-align:center;background:#fff">'+c+'</div>';
+ if(e==='md'||e==='markdown')return DK+'<div id=o></div>'+SC(CDN.marked)+JS('o.innerHTML=marked.parse('+J(c)+')');
+ if(e==='jsx'||e==='tsx')return react(c);
+ if(e==='js'||e==='mjs')return DK+'<div id=o style="font:14px monospace;white-space:pre-wrap"></div>'+JS(CONS)+JS(c);
+ if(e==='css')return '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>'+c+'</style><h1>Heading</h1><p>Paragraph with a <a href="#">link</a> and <b>bold</b>.</p><button>Button</button> <input placeholder="Input"><ul><li>One</li><li>Two</li></ul><div class="card box container">.card .box .container</div>';
+ if(e==='py')return DK+'<pre id=o>Loading Python (about 10 MB the first time)...</pre>'+SC(CDN.py)+JS(PY.replace('__C__',()=>J(c)));
+ if(e==='json')return DK+'<div id=o></div>'+JS(TREE.replace('__T__',()=>J(c)));
+ if(e==='csv'||e==='tsv')return csv(c,e==='csv'?',':'\t');
+ if(e==='mmd'||e==='mermaid')return DK+'<pre class=mermaid>'+esc(c)+'</pre>'+SC(CDN.mermaid)+JS('mermaid.initialize({startOnLoad:true,theme:"dark"})');
+ if(e==='xml'&&/xmlns:android|<(Linear|Frame|Relative|Constraint)Layout/.test(c))return droid(c);
+ if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version.</p>';
+ return DK+'<p style="color:#8b949e">No visual preview for .'+esc(e)+' files. Supported: html, jsx, js, css, py, md, svg, json, csv, mermaid, Android XML layouts, obj/stl/glb/gltf, images.</p>'}
+const MN=['Code only','Split view','Preview only'],MI=['⌨','◫','👁'];
+function setMode(m){S.mode=m;document.body.className='m'+m;$('pv').hidden=!m;$('ed').style.display=m===2?'none':'';$('bR').textContent=MI[m];persist();if(m)pvNow()}
+function cyc(){setMode(((S.mode==null?1:S.mode)+1)%3);msg(MN[S.mode])}
+let pt;function pvSoon(now){if(S.mode==null)return setMode(1);if(BIN[S.act]&&S.mode!==2)return setMode(2);if(S.mode){clearTimeout(pt);pt=setTimeout(pvNow,now?0:600)}}
+function pvNow(){const n=S.act,e=ext(n);let d;try{d=build(n,e,T.value)}catch(x){d=DK+'<pre style="color:#ff7b72">'+esc(String(x))+'</pre>'}$('pf').srcdoc=d}
