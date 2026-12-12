@@ -26,3 +26,10 @@ Native Kotlin, Java, Dart and Swift code cannot run in a browser. Preview those 
 - **Embedded Python and SQL in HTML:** `<script type="text/python">` and `<script type="text/sql">` blocks run in order, share one SQLite database (`db` in Python), and show their output under the block. Page JavaScript can call `await sql("select ...")` and `await py("code")`.
 - **Python files** can `import` other project files and use `db`. `.sql` files run on their own and show result tables.
 - Use the **Demo** button in the menu for a working example. Java source cannot run in a browser (JavaScript can).
+
+## GitHub (in the app)
+Menu > **GitHub**: paste a fine-grained personal access token (Contents: read and write, Actions: read, Metadata: read). The token is stored only on your device.
+- Lists your repos with the latest build result (check or cross)
+- **Open** loads a repo into the editor and previews it instantly
+- **Commit changes** pushes edited files back; **Push this file** sends any file to `owner/repo:path`
+- **Live** opens the repo's GitHub Pages site
