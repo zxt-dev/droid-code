@@ -47,17 +47,17 @@ input{font:16px system-ui,sans-serif;color:var(--t);background:var(--bg);border:
 #pv[hidden]{display:none}
 #pv iframe{flex:1;border:0;background:#fff;width:100%}
 body.m2 #sym{display:none}
-@media (orientation:portrait) and (max-height:560px){body.m1 #pv{display:none}}
+@media (orientation:portrait) and (max-height:560px){body.m1:not(.nb) #pv{display:none}}
 @media (orientation:landscape) and (min-width:700px){#main{flex-direction:row}#pv{border-top:0;border-left:2px solid var(--a)}}
 </style></head><body>
-<div id="top"><button id="bM" aria-label="Menu">☰</button><div id="fn"></div><button id="bF" aria-label="Find">🔍</button><button id="bR" aria-label="Preview mode">◫</button></div>
+<div id="top"><button id="bM" aria-label="Menu">☰</button><div id="fn"></div><button id="bF" aria-label="Find">🔍</button><button id="bR" aria-label="Preview mode">◫</button><button id="bGH" aria-label="GitHub">GitHub</button></div>
 <div id="tabs"></div>
 <div id="fb" hidden><input id="q" placeholder="Find" autocapitalize="off" autocomplete="off"><input id="rp" placeholder="Replace" autocapitalize="off" autocomplete="off"><button id="fnx" title="Next">↓</button><button id="r1" title="Replace">⇄</button><button id="ra" title="Replace all">⇉</button></div>
 <div id="main"><div id="ed"><div id="gut"></div><div id="wrap"><pre id="hl"></pre><textarea id="ta" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea></div></div><div id="pv" hidden><iframe id="pf" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe></div></div>
 <div id="sym"></div>
 <div id="st"><span id="ps"></span><span id="lb"></span></div>
 <div class="ov" id="sheet" hidden><div class="pane">
-<div class="row"><button id="bN">＋ New</button><button id="bO">Open</button><button id="bD">Demo</button><button id="bG">GitHub</button><button id="bS">Save</button><button id="fm">A−</button><button id="fp">A+</button><button id="bI" hidden>Install app</button></div>
+<div class="row"><button id="bN">＋ New</button><button id="bO">Open</button><button id="bD">Demo</button><button id="bG">GitHub</button><button id="bNB">Notebook</button><button id="bS">Save</button><button id="fm">A−</button><button id="fp">A+</button><button id="bI" hidden>Install app</button></div>
 <div id="list"></div></div></div>
 <div class="ov" id="run" hidden><div class="row" style="padding:6px;background:var(--p)"><b style="flex:1;padding-left:6px">Preview</b><button id="rc">✕ Close</button></div><iframe id="fr" sandbox="allow-scripts allow-modals allow-forms"></iframe></div>
 <div id="toast"></div>
@@ -68,7 +68,7 @@ const $=id=>document.getElementById(id),T=$('ta'),H=$('hl'),G=$('gut');
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sp=(c,s)=>'<span class="'+c+'">'+esc(s)+'</span>';
 const ext=n=>(n.split('.').pop()||'').toLowerCase();
-const L={js:'js',mjs:'js',ts:'js',jsx:'js',tsx:'js',json:'js',java:'js',c:'js',h:'js',cpp:'js',cs:'js',kt:'js',go:'js',rs:'js',php:'js',swift:'js',py:'py',sh:'py',yml:'py',yaml:'py',rb:'py',html:'html',htm:'html',xml:'html',svg:'html',css:'css',scss:'css'};
+const L={js:'js',mjs:'js',ts:'js',jsx:'js',tsx:'js',json:'js',java:'js',c:'js',h:'js',cpp:'js',cs:'js',kt:'js',go:'js',rs:'js',php:'js',swift:'js',py:'py',nb:'py',sh:'py',yml:'py',yaml:'py',rb:'py',html:'html',htm:'html',xml:'html',svg:'html',css:'css',scss:'css'};
 const KW={js:new Set('const let var function return if else for while do switch case break continue new class extends import from export default async await try catch finally throw typeof instanceof in of this null true false undefined yield static super void delete public private protected interface type enum struct fn pub impl use mod match mut package func int string bool'.split(' ')),py:new Set('def class return if elif else for while in not and or is import from as with try except finally raise pass break continue lambda None True False self yield async await global nonlocal del assert print'.split(' ')),css:new Set()};
 const CM={js:/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*/,py:/#[^\n]*/,css:/\/\*[\s\S]*?(?:\*\/|$)/};
 const STR=/"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?/;
@@ -136,7 +136,11 @@ $('sheet').onclick=e=>{
 $('bN').onclick=()=>{const v=(prompt('New file name','untitled.js')||'').trim();if(v){hide();newFile(v)}};
 $('bO').onclick=()=>$('pick').click();
 $('pick').onchange=async e=>{for(const f of e.target.files){try{if(BINX.test(ext(f.name))){const n=uniq(f.name);BIN[n]=await new Promise(r=>{const o=new FileReader();o.onload=()=>r(o.result);o.readAsDataURL(f)});newFile(n,'(binary file: preview only, lost when the app closes)')}else newFile(f.name,await f.text())}catch(x){msg('Cannot read '+f.name)}}e.target.value='';hide()};
-function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([T.value],{type:'text/plain'}));a.download=S.act;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Saved to Downloads')}
+async function dl(){const n=S.act.split('/').pop(),C=window.Capacitor,P=C&&C.Plugins;
+ try{
+  if(C&&C.isNativePlatform&&C.isNativePlatform()&&P&&P.Filesystem&&P.Share){const r=await P.Filesystem.writeFile({path:n,data:T.value,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:n,url:r.uri,dialogTitle:'Save '+n});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new File([T.value],n,{type:'text/plain'}));a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Saved to Downloads')
+ }catch(x){try{await navigator.share({files:[new File([T.value],n,{type:'text/plain'})]})}catch(y){msg('Save failed: '+(x.message||x))}}}
 $('bS').onclick=dl;
 function setFs(d){S.fs=Math.max(11,Math.min(26,(S.fs||15)+d));document.documentElement.style.setProperty('--fs',S.fs+'px');persist()}
 $('fm').onclick=()=>setFs(-1);$('fp').onclick=()=>setFs(1);
