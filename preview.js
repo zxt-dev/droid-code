@@ -111,7 +111,7 @@ var bl=[].slice.call(document.querySelectorAll('script[type="text/python"],scrip
 var st=document.createElement("div");st.style.cssText="position:fixed;top:0;right:0;background:#161b22;color:#8b949e;font:11px monospace;padding:3px 8px;z-index:99998";st.textContent="Loading Python...";document.body.appendChild(st);
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function tbl(r){return "<table style='border-collapse:collapse;margin:6px 0'><tr>"+r.cols.map(function(c){return "<th style='border:1px solid #888;padding:4px 8px'>"+esc(c)+"</th>"}).join("")+"</tr>"+r.rows.map(function(x){return "<tr>"+x.map(function(v){return "<td style='border:1px solid #888;padding:4px 8px'>"+esc(String(v))+"</td>"}).join("")+"</tr>"}).join("")+"</table>"}
-try{var p=await loadPyodide();for(var k in FILES)p.FS.writeFile(k,FILES[k]);await p.runPythonAsync(SETUP);
+try{var p=await loadPyodide();await p.loadPackage("sqlite3");for(var k in FILES)p.FS.writeFile(k,FILES[k]);await p.runPythonAsync(SETUP);
 window.py=function(c){return p.runPythonAsync(c)};
 window.sql=async function(q){var r=JSON.parse(p.globals.get("__sql")(q)),l=r[r.length-1];return l?l.rows.map(function(x){var o={};l.cols.forEach(function(c,i){o[c]=x[i]});return o}):[]};
 st.textContent="Python ready";setTimeout(function(){st.remove()},1500);
@@ -164,7 +164,7 @@ function sync(){clearTimeout(tm);tm=setTimeout(function(){parent.postMessage({nb
 function fit(t){t.style.height="auto";t.style.height=Math.max(60,t.scrollHeight)+"px"}
 function loadJs(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("Could not load "+u+" (internet needed)"))};document.head.appendChild(s)})}
 function tbl(r){return "<table style='border-collapse:collapse;margin:6px 0'><tr>"+r.cols.map(function(c){return "<th style='border:1px solid #888;padding:4px 8px'>"+esc(c)+"</th>"}).join("")+"</tr>"+r.rows.map(function(x){return "<tr>"+x.map(function(v){return "<td style='border:1px solid #888;padding:4px 8px'>"+esc(v)+"</td>"}).join("")+"</tr>"}).join("")+"</table>"}
-function ensurePy(){if(!pyP){pyP=(async function(){setSt("Loading Python (first time ~10 MB)...");await loadJs(PYURL);PYO=await loadPyodide();for(var k in FILES)PYO.FS.writeFile(k,FILES[k]);await PYO.runPythonAsync(SETUP);
+function ensurePy(){if(!pyP){pyP=(async function(){setSt("Loading Python (first time ~10 MB)...");await loadJs(PYURL);PYO=await loadPyodide();await PYO.loadPackage("sqlite3");for(var k in FILES)PYO.FS.writeFile(k,FILES[k]);await PYO.runPythonAsync(SETUP);
 window.py=function(c){return PYO.runPythonAsync(c)};
 window.sql=async function(q){var r=JSON.parse(PYO.globals.get("__sql")(q)),l=r[r.length-1];return l?l.rows.map(function(x){var o={};l.cols.forEach(function(c,i){o[c]=x[i]});return o}):[]};
 setSt("")})();pyP.catch(function(){pyP=null;setSt("")})}return pyP}
