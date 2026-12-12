@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0d1117">
+<meta name="description" content="Droid Code: a lightweight code editor built for Android. Syntax highlighting, symbol keyboard bar, tabs, find and replace, live preview. Works offline.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Droid Code</title>
+<style>
+:root{--bg:#0d1117;--p:#161b22;--b:#30363d;--t:#e6edf3;--m:#8b949e;--a:#58a6ff;--fs:15px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--t);font:15px system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--b);border-radius:8px;min-height:40px;min-width:40px;padding:0 10px}
+button:active{background:var(--b)}
+input{font:16px system-ui,sans-serif;color:var(--t);background:var(--bg);border:1px solid var(--b);border-radius:8px;height:40px;padding:0 10px;min-width:0;flex:1}
+#top,#fb,#sym{display:flex;gap:6px;padding:6px;background:var(--p);align-items:center}
+#top{border-bottom:1px solid var(--b)}
+#fn{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fb[hidden]{display:none}
+#tabs{display:flex;overflow-x:auto;background:var(--p);border-bottom:1px solid var(--b);scrollbar-width:none;min-height:38px}
+.tab{flex:none;display:flex;align-items:center;color:var(--m);border-right:1px solid var(--b);font-size:14px;padding-left:12px}
+.tab.on{color:var(--t);background:var(--bg);box-shadow:inset 0 -2px var(--a)}
+.tab b{font-weight:400;padding:10px 12px}
+#ed{flex:1;position:relative;display:flex;min-height:0}
+#gut{flex:none;overflow:hidden;color:var(--m);text-align:right;padding:8px 8px 40vh 6px;background:var(--p);border-right:1px solid var(--b);user-select:none}
+#wrap{flex:1;position:relative;min-width:0}
+#gut,#hl,#ta{font:var(--fs)/1.5 ui-monospace,"Roboto Mono",Menlo,Consolas,monospace;white-space:pre;tab-size:2;-webkit-text-size-adjust:none;text-size-adjust:none;letter-spacing:0}
+#hl,#ta{position:absolute;inset:0;margin:0;border:0;padding:8px 8px 40vh 8px}
+#hl{overflow:hidden;pointer-events:none}
+#ta{overflow:auto;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:#fff;resize:none;outline:0}
+#sym{overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--b);padding:4px 6px}
+#sym button{flex:none;min-width:38px;min-height:38px;padding:0 8px;font-family:ui-monospace,monospace;font-size:16px}
+#st{display:flex;justify-content:space-between;padding:2px 10px;background:#1f6feb;color:#fff;font-size:12px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.ov[hidden]{display:none}
+.pane{margin-top:auto;background:var(--p);border-radius:16px 16px 0 0;max-height:85%;overflow:auto;padding:12px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fi{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--b)}
+.fi span{flex:1;overflow:hidden;text-overflow:ellipsis;padding:8px 0}
+#run{background:var(--bg)}
+#run iframe{flex:1;border:0;background:#fff}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:20px;z-index:20;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.k{color:#ff7b72}.s{color:#a5d6ff}.c{color:#8b949e;font-style:italic}.n{color:#79c0ff}.f{color:#d2a8ff}.t{color:#7ee787}.a{color:#ffa657}
+</style></head><body>
+<div id="top"><button id="bM" aria-label="Menu">☰</button><div id="fn"></div><button id="bF" aria-label="Find">🔍</button><button id="bR" aria-label="Run" style="background:#238636;border-color:#238636">▶</button></div>
+<div id="tabs"></div>
+<div id="fb" hidden><input id="q" placeholder="Find" autocapitalize="off" autocomplete="off"><input id="rp" placeholder="Replace" autocapitalize="off" autocomplete="off"><button id="fnx" title="Next">↓</button><button id="r1" title="Replace">⇄</button><button id="ra" title="Replace all">⇉</button></div>
+<div id="ed"><div id="gut"></div><div id="wrap"><pre id="hl"></pre><textarea id="ta" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea></div></div>
+<div id="sym"></div>
+<div id="st"><span id="ps"></span><span id="lb"></span></div>
+<div class="ov" id="sheet" hidden><div class="pane">
+<div class="row"><button id="bN">＋ New</button><button id="bO">Open</button><button id="bS">Save</button><button id="fm">A−</button><button id="fp">A+</button><button id="bI" hidden>Install app</button></div>
+<div id="list"></div></div></div>
+<div class="ov" id="run" hidden><div class="row" style="padding:6px;background:var(--p)"><b style="flex:1;padding-left:6px">Preview</b><button id="rc">✕ Close</button></div><iframe id="fr" sandbox="allow-scripts allow-modals allow-forms"></iframe></div>
+<div id="toast"></div>
+<input type="file" id="pick" multiple hidden>
+<script>
+const $=id=>document.getElementById(id),T=$('ta'),H=$('hl'),G=$('gut');
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sp=(c,s)=>'<span class="'+c+'">'+esc(s)+'</span>';
+const ext=n=>(n.split('.').pop()||'').toLowerCase();
+const L={js:'js',mjs:'js',ts:'js',jsx:'js',tsx:'js',json:'js',java:'js',c:'js',h:'js',cpp:'js',cs:'js',kt:'js',go:'js',rs:'js',php:'js',swift:'js',py:'py',sh:'py',yml:'py',yaml:'py',rb:'py',html:'html',htm:'html',xml:'html',svg:'html',css:'css',scss:'css'};
+const KW={js:new Set('const let var function return if else for while do switch case break continue new class extends import from export default async await try catch finally throw typeof instanceof in of this null true false undefined yield static super void delete public private protected interface type enum struct fn pub impl use mod match mut package func int string bool'.split(' ')),py:new Set('def class return if elif else for while in not and or is import from as with try except finally raise pass break continue lambda None True False self yield async await global nonlocal del assert print'.split(' ')),css:new Set()};
+const CM={js:/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*/,py:/#[^\n]*/,css:/\/\*[\s\S]*?(?:\*\/|$)/};
+const STR=/"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?/;
+const mk=cm=>new RegExp('('+cm.source+')|('+STR.source+')|(\\b\\d[\\w.]*)|([A-Za-z_$][\\w$]*)','g');
+const RE={js:mk(CM.js),py:mk(CM.py),css:mk(CM.css)};
+const HT=/(<!--[\s\S]*?(?:-->|$))|(<\/?[A-Za-z][^>]*>?)/g;
+function tk(c,re,fn){let o='',i=0,m;re.lastIndex=0;while((m=re.exec(c))){o+=esc(c.slice(i,m.index))+fn(m,c);i=re.lastIndex;if(!m[0])re.lastIndex++}return o+esc(c.slice(i))}
+function tag(t){return tk(t,/("[^"]*"?|'[^']*'?)|(^<\/?[\w:-]+)|(\s[\w:@.-]+(?==))/g,m=>m[1]?sp('s',m[1]):m[2]?sp('t',m[2]):sp('a',m[3]))}
+function hi(c,l){
+ if(l==='txt')return esc(c);
+ if(l==='html')return tk(c,HT,m=>m[1]?sp('c',m[1]):tag(m[2]));
+ return tk(c,RE[l],(m,s)=>{
+  if(m[1])return sp('c',m[1]);if(m[2])return sp('s',m[2]);if(m[3])return sp('n',m[3]);
+  const w=m[4];if(KW[l].has(w))return sp('k',w);
+  let j=m.index+w.length;while(s[j]===' ')j++;
+  if(l==='css')return s[j]===':'?sp('a',w):esc(w);
+  return s[j]==='('?sp('f',w):esc(w)});
+}
+const WELCOME='<!doctype html>\n<html>\n<head><meta name="viewport" content="width=device-width,initial-scale=1"></head>\n<body style="font-family:sans-serif;text-align:center;padding:40px">\n  <h1>Hello from Droid Code</h1>\n  <button onclick="alert(\'It works!\')">Tap me</button>\n</body>\n</html>\n';
+let S=null;try{S=JSON.parse(localStorage.getItem('dc')||'null')}catch(e){}
+if(!S||!S.files||!Object.keys(S.files).length)S={files:{'hello.html':WELCOME},open:['hello.html'],act:'hello.html',fs:15};
+S.open=S.open.filter(n=>n in S.files);if(!(S.act in S.files))S.act=S.open[0]||Object.keys(S.files)[0];if(!S.open.includes(S.act))S.open.push(S.act);
+const persist=()=>{try{localStorage.setItem('dc',JSON.stringify(S))}catch(e){msg('Storage full')}};
+let tt;function msg(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,1800)}
+const curLang=()=>L[ext(S.act)]||'txt';
+let nl=0;
+function upd(){H.innerHTML=hi(T.value,curLang())+'\n';const n=T.value.split('\n').length;if(n!==nl){nl=n;let g='';for(let i=1;i<=n;i++)g+=i+'\n';G.textContent=g}rPos()}
+function rPos(){const s=T.selectionStart,b=T.value.slice(0,s);$('ps').textContent='Ln '+b.split('\n').length+', Col '+(s-b.lastIndexOf('\n'));$('lb').textContent=(ext(S.act)||'txt').toUpperCase()+' · '+nl+' lines'}
+function rTabs(){$('tabs').innerHTML=S.open.map(n=>'<div class="tab'+(n===S.act?' on':'')+'" data-n="'+esc(n)+'"><span>'+esc(n)+'</span><b data-x="'+esc(n)+'">✕</b></div>').join('');const o=$('tabs').querySelector('.on');if(o)o.scrollIntoView({inline:'nearest',block:'nearest'})}
+function rList(){$('list').innerHTML=Object.keys(S.files).map(n=>'<div class="fi" data-n="'+esc(n)+'"><span>'+esc(n)+'</span><button data-r="1">✎</button><button data-d="1">🗑</button></div>').join('')}
+function openFile(n){S.act=n;if(!S.open.includes(n))S.open.push(n);T.value=S.files[n];T.scrollTop=T.scrollLeft=0;$('fn').textContent=n;rTabs();upd();sync();persist()}
+function uniq(n){if(!(n in S.files))return n;const d=n.lastIndexOf('.'),b=d>0?n.slice(0,d):n,e=d>0?n.slice(d):'';let i=2;while((b+'-'+i+e) in S.files)i++;return b+'-'+i+e}
+function newFile(n,c){n=uniq(n);S.files[n]=c||'';openFile(n)}
+function closeTab(n){const i=S.open.indexOf(n);S.open.splice(i,1);if(!S.open.length)newFile('untitled.txt');else if(n===S.act)openFile(S.open[Math.max(0,i-1)]);else{rTabs();persist()}}
+function ren(n){const v=(prompt('File name',n)||'').trim();if(!v||v===n)return;if(v in S.files)return msg('Name exists');S.files[v]=S.files[n];delete S.files[n];S.open=S.open.map(x=>x===n?v:x);if(S.act===n)S.act=v;openFile(S.act);rList()}
+function del(n){if(!confirm('Delete '+n+'?'))return;delete S.files[n];S.open=S.open.filter(x=>x!==n);const k=Object.keys(S.files);if(!k.length)newFile('untitled.txt');else if(n===S.act)openFile(S.open[0]||k[0]);else{rTabs();persist()}rList()}
+function sync(){H.scrollTop=T.scrollTop;H.scrollLeft=T.scrollLeft;G.scrollTop=T.scrollTop}
+T.addEventListener('scroll',sync);
+let sv;T.addEventListener('input',()=>{S.files[S.act]=T.value;upd();clearTimeout(sv);sv=setTimeout(persist,400)});
+document.addEventListener('selectionchange',()=>{if(document.activeElement===T)rPos()});
+function ins(s){T.focus();if(!document.execCommand('insertText',false,s)){T.setRangeText(s,T.selectionStart,T.selectionEnd,'end');T.dispatchEvent(new Event('input'))}}
+T.addEventListener('beforeinput',e=>{
+ if(e.inputType!=='insertLineBreak'&&e.inputType!=='insertParagraph')return;
+ e.preventDefault();
+ const v=T.value,s=T.selectionStart,ls=v.lastIndexOf('\n',s-1)+1,line=v.slice(ls,s),ind=line.match(/^[ \t]*/)[0],nc=v[s]||'';
+ const op=/[{(\[]\s*$/.test(line)||(curLang()==='py'&&/:\s*$/.test(line));
+ const x='\n'+ind+(op?'  ':'');
+ if(op&&/[})\]]/.test(nc)){ins(x+'\n'+ind);const p=T.selectionStart-ind.length-1;T.setSelectionRange(p,p)}else ins(x)});
+const SY=[['↶','u'],['↷','r'],['⇥','  '],['{}','{}',1],['()','()',1],['[]','[]',1],['<>','<>',1],['""','""',1],["''","''",1],['`','`'],[';',';'],[':',':'],['=','='],['/','/'],['\\','\\'],['_','_'],['-','-'],['+','+'],['!','!'],['&','&'],['|','|'],['#','#'],['$','$'],['*','*'],['%','%'],['~','~']];
+$('sym').innerHTML=SY.map((s,i)=>'<button data-i="'+i+'">'+esc(s[0])+'</button>').join('');
+$('sym').addEventListener('pointerdown',e=>e.preventDefault());
+$('sym').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=SY[+b.dataset.i];T.focus();
+ if(s[1]==='u')document.execCommand('undo');else if(s[1]==='r')document.execCommand('redo');
+ else{ins(s[1]);if(s[2]){const p=T.selectionStart-1;T.setSelectionRange(p,p)}}});
+let ov=null;
+function show(el){if(ov)ov.hidden=true;ov=el;el.hidden=false;history.pushState(1,'')}
+function hide(){if(ov)history.back()}
+addEventListener('popstate',()=>{if(ov){ov.hidden=true;ov=null}});
+$('tabs').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x)return closeTab(x.dataset.x);const t=e.target.closest('.tab');if(t&&t.dataset.n!==S.act)openFile(t.dataset.n)});
+$('bM').onclick=()=>{rList();show($('sheet'))};
+$('sheet').onclick=e=>{
+ if(e.target.id==='sheet')return hide();
+ const f=e.target.closest('.fi');if(!f)return;const n=f.dataset.n;
+ if(e.target.dataset.r)ren(n);else if(e.target.dataset.d)del(n);else{hide();openFile(n)}};
+$('bN').onclick=()=>{const v=(prompt('New file name','untitled.js')||'').trim();if(v){hide();newFile(v)}};
+$('bO').onclick=()=>$('pick').click();
+$('pick').onchange=async e=>{for(const f of e.target.files){try{newFile(f.name,await f.text())}catch(x){msg('Cannot read '+f.name)}}e.target.value='';hide()};
+function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([T.value],{type:'text/plain'}));a.download=S.act;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Saved to Downloads')}
+$('bS').onclick=dl;
+function setFs(d){S.fs=Math.max(11,Math.min(26,(S.fs||15)+d));document.documentElement.style.setProperty('--fs',S.fs+'px');persist()}
+$('fm').onclick=()=>setFs(-1);$('fp').onclick=()=>setFs(1);
+function tf(){const f=$('fb');f.hidden=!f.hidden;if(!f.hidden)$('q').focus()}
+$('bF').onclick=tf;
+const sc=i=>{T.scrollTop=Math.max(0,(T.value.slice(0,i).split('\n').length-4)*S.fs*1.5)};
+function fnext(){const q=$('q').value.toLowerCase();if(!q)return;const t=T.value.toLowerCase();let i=t.indexOf(q,T.selectionEnd);if(i<0)i=t.indexOf(q);if(i<0)return msg('Not found');T.focus();T.setSelectionRange(i,i+q.length);sc(i);sync()}
+$('fnx').onclick=fnext;
+$('r1').onclick=()=>{const q=$('q').value;if(q&&T.value.slice(T.selectionStart,T.selectionEnd).toLowerCase()===q.toLowerCase())ins($('rp').value);fnext()};
+$('ra').onclick=()=>{const q=$('q').value;if(!q)return;const r=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');let n=0;const v=T.value.replace(r,()=>(n++,$('rp').value));if(n){T.value=v;T.dispatchEvent(new Event('input'))}msg(n+' replaced')};
+function runIt(){const e=ext(S.act),c=T.value;let d;
+ if(L[e]==='html')d=c;
+ else if(e==='js'||e==='mjs')d='<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><body style="font:14px monospace;background:#0d1117;color:#e6edf3;white-space:pre-wrap"><div id=o></div><script>const o=document.getElementById("o"),w=(t,c)=>{o.innerHTML+="<div style=color:"+(c||"inherit")+">"+String(t).replace(/</g,"&lt;")+"</div>"};console.log=(...a)=>w(a.map(x=>typeof x==="object"?JSON.stringify(x,null,1):x).join(" "));console.error=(...a)=>w(a.join(" "),"#ff7b72");onerror=(m,s,l)=>w("Error: "+m+" (line "+l+")","#ff7b72");<\/script><script>\n'+c+'\n<\/script>';
+ else if(e==='css')d='<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><style>'+c+'</style><body><h1>Heading</h1><p>Paragraph with a <a href="#">link</a>.</p><button>Button</button>';
+ else return msg('Run supports .html .js .css');
+ $('fr').srcdoc=d;show($('run'))}
+$('bR').onclick=runIt;$('rc').onclick=hide;
+addEventListener('keydown',e=>{
+ if(e.key==='Tab'&&e.target===T){e.preventDefault();ins('  ')}
+ else if(e.ctrlKey&&e.key==='s'){e.preventDefault();dl()}
+ else if(e.ctrlKey&&e.key==='f'){e.preventDefault();tf()}
+ else if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();runIt()}
+ else if(e.key==='Escape')hide()});
+let dp;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('bI').hidden=false});
+$('bI').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('bI').hidden=true};
+setFs(0);openFile(S.act);
+const q0=new URLSearchParams(location.search),shr=q0.get('text')||q0.get('url');
+if(shr){newFile('shared.txt',(q0.get('title')?q0.get('title')+'\n':'')+shr);history.replaceState(null,'',location.pathname)}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
