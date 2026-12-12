@@ -71,21 +71,81 @@ function build(n,e,c){const B=BIN[n];
  if(/^(mp4|webm)$/.test(e))return DK+'<video src="'+B+'" controls style="max-width:100%"></video>';
  if(/^(mp3|wav|ogg)$/.test(e))return DK+'<audio src="'+B+'" controls></audio>';
  if(/^(glb|gltf|stl|obj)$/.test(e))return m3d(e,B,c);
- if(e==='html'||e==='htm')return inj(c);
+ if(e==='html'||e==='htm')return mixDoc(c);
  if(e==='svg')return DK+'<div style="text-align:center;background:#fff">'+c+'</div>';
  if(e==='md'||e==='markdown')return DK+'<div id=o></div>'+SC(CDN.marked)+JS('o.innerHTML=marked.parse('+J(c)+')');
  if(e==='jsx'||e==='tsx')return react(c);
  if(e==='js'||e==='mjs')return DK+'<div id=o style="font:14px monospace;white-space:pre-wrap"></div>'+JS(CONS)+JS(c);
  if(e==='css')return '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><style>'+c+'</style><h1>Heading</h1><p>Paragraph with a <a href="#">link</a> and <b>bold</b>.</p><button>Button</button> <input placeholder="Input"><ul><li>One</li><li>Two</li></ul><div class="card box container">.card .box .container</div>';
- if(e==='py')return DK+'<pre id=o>Loading Python (about 10 MB the first time)...</pre>'+SC(CDN.py)+JS(PY.replace('__C__',()=>J(c)));
+ if(e==='py')return wrapDoc(c,'text/python');if(e==='sql')return wrapDoc(c,'text/sql');
  if(e==='json')return DK+'<div id=o></div>'+JS(TREE.replace('__T__',()=>J(c)));
  if(e==='csv'||e==='tsv')return csv(c,e==='csv'?',':'\t');
  if(e==='mmd'||e==='mermaid')return DK+'<pre class=mermaid>'+esc(c)+'</pre>'+SC(CDN.mermaid)+JS('mermaid.initialize({startOnLoad:true,theme:"dark"})');
  if(e==='xml'&&/xmlns:android|<(Linear|Frame|Relative|Constraint)Layout/.test(c))return droid(c);
- if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version.</p>';
- return DK+'<p style="color:#8b949e">No visual preview for .'+esc(e)+' files. Supported: html, jsx, js, css, py, md, svg, json, csv, mermaid, Android XML layouts, obj/stl/glb/gltf, images.</p>'}
+ if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
+ return DK+'<p style="color:#8b949e">No visual preview for .'+esc(e)+' files. Supported: html (can embed Python and SQL), jsx, js, css, py, sql, md, svg, json, csv, mermaid, Android XML layouts, obj/stl/glb/gltf, images.</p>'}
 const MN=['Code only','Split view','Preview only'],MI=['⌨','◫','👁'];
 function setMode(m){S.mode=m;document.body.className='m'+m;$('pv').hidden=!m;$('ed').style.display=m===2?'none':'';$('bR').textContent=MI[m];persist();if(m)pvNow()}
 function cyc(){setMode(((S.mode==null?1:S.mode)+1)%3);msg(MN[S.mode])}
 let pt;function pvSoon(now){if(S.mode==null)return setMode(1);if(BIN[S.act]&&S.mode!==2)return setMode(2);if(S.mode){clearTimeout(pt);pt=setTimeout(pvNow,now?0:600)}}
-function pvNow(){const n=S.act,e=ext(n);let d;try{d=build(n,e,T.value)}catch(x){d=DK+'<pre style="color:#ff7b72">'+esc(String(x))+'</pre>'}$('pf').srcdoc=d}
+function pvNow(){const n=S.act,e=ext(n);let d;try{const hk=/^html?$/.test(e)?null:Object.keys(S.files).find(k=>/\.html?$/i.test(k)&&S.files[k].indexOf(n)>=0);d=hk?build(hk,ext(hk),S.files[hk]):build(n,e,T.value)}catch(x){d=DK+'<pre style="color:#ff7b72">'+esc(String(x))+'</pre>'}$('pf').srcdoc=d}
+
+const SETUP=String.raw`import sqlite3,json,textwrap
+db=sqlite3.connect(":memory:")
+def __dd(c): return textwrap.dedent(c)
+def __one(cur,out):
+    if cur.description: out.append({"cols":[d[0] for d in cur.description],"rows":[list(r) for r in cur.fetchall()]})
+def __sql(code):
+    out=[];cur=db.cursor();buf=""
+    for line in code.splitlines(True):
+        buf+=line
+        if sqlite3.complete_statement(buf):
+            cur.execute(buf);__one(cur,out);buf=""
+    if buf.strip():
+        cur.execute(buf);__one(cur,out)
+    db.commit()
+    return json.dumps(out,default=str)
+`;
+const MIX=String.raw`(async function(){
+var bl=[].slice.call(document.querySelectorAll('script[type="text/python"],script[type="text/sql"]')),FILES=__F__,SETUP=__S__;
+var st=document.createElement("div");st.style.cssText="position:fixed;top:0;right:0;background:#161b22;color:#8b949e;font:11px monospace;padding:3px 8px;z-index:99998";st.textContent="Loading Python...";document.body.appendChild(st);
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function tbl(r){return "<table style='border-collapse:collapse;margin:6px 0'><tr>"+r.cols.map(function(c){return "<th style='border:1px solid #888;padding:4px 8px'>"+esc(c)+"</th>"}).join("")+"</tr>"+r.rows.map(function(x){return "<tr>"+x.map(function(v){return "<td style='border:1px solid #888;padding:4px 8px'>"+esc(String(v))+"</td>"}).join("")+"</tr>"}).join("")+"</table>"}
+try{var p=await loadPyodide();for(var k in FILES)p.FS.writeFile(k,FILES[k]);await p.runPythonAsync(SETUP);
+window.py=function(c){return p.runPythonAsync(c)};
+window.sql=async function(q){var r=JSON.parse(p.globals.get("__sql")(q)),l=r[r.length-1];return l?l.rows.map(function(x){var o={};l.cols.forEach(function(c,i){o[c]=x[i]});return o}):[]};
+st.textContent="Python ready";setTimeout(function(){st.remove()},1500);
+for(var i=0;i<bl.length;i++){var b=bl[i],out=document.createElement("div"),t=b.dataset.target&&document.getElementById(b.dataset.target);
+if(t)t.appendChild(out);else b.parentNode.insertBefore(out,b.nextSibling);
+try{if(b.type==="text/sql"){out.innerHTML=JSON.parse(p.globals.get("__sql")(b.textContent)).map(tbl).join("")}
+else{var pre=document.createElement("pre");pre.style.cssText="margin:6px 0;white-space:pre-wrap";out.appendChild(pre);var w=function(s){pre.textContent+=s+"\n"};p.setStdout({batched:w});p.setStderr({batched:w});await p.runPythonAsync(p.globals.get("__dd")(b.textContent));if(!pre.textContent)pre.remove()}}
+catch(x){out.innerHTML="<pre style=color:#ff7b72;white-space:pre-wrap>"+esc(String(x.message||x))+"</pre>"}}
+}catch(x){st.style.background="#b62324";st.style.color="#fff";st.textContent="Python error: "+(x.message||x)}
+})()`;
+const txtFiles=()=>Object.fromEntries(Object.entries(S.files).filter(([k])=>!BIN[k]));
+const mixJS=()=>SC(CDN.py)+JS(MIX.replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)));
+function proj(c){const F=S.files,g=s=>F[s.replace(/^\.?\//,'')];
+ c=c.replace(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi,(m,h)=>/\.css$/i.test(h)&&g(h)!=null?'<style>'+g(h)+'</style>':m);
+ c=c.replace(/<script\b([^>]*?)\ssrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,(m,a,s,b)=>g(s)!=null?'<script'+a+b+'>'+g(s)+'</script>':m);
+ return c.replace(/(<(?:img|video|audio|source)\b[^>]*\ssrc=["'])([^"']+)/gi,(m,p,s)=>BIN[s]?p+BIN[s]:m)}
+function mixDoc(c){let h=proj(c);if(/type=["']text\/(python|sql)["']/i.test(h))h+=mixJS();return inj(h)}
+function wrapDoc(c,t){return DK+'<script type="'+t+'">'+c.replace(/<\/script/gi,'<\\/script')+'</script>'+mixJS()}
+const DEMO=String.raw`<!doctype html>
+<html><body style="font-family:sans-serif;padding:12px">
+<h2>HTML + JS + Python + SQL</h2>
+<script type="text/sql">
+CREATE TABLE game(name TEXT, score INT);
+INSERT INTO game VALUES('Ana',90),('Ben',75),('Cy',82);
+SELECT * FROM game ORDER BY score DESC;
+</script>
+<script type="text/python">
+avg = db.execute("select avg(score) from game").fetchone()[0]
+print("Average score:", avg)
+</script>
+<button id="b">Top player (JS asks SQL)</button> <b id="r"></b>
+<script>
+b.onclick=async()=>{const x=await sql("select name from game order by score desc limit 1");r.textContent=x[0].name}
+</script>
+</body></html>
+`;
+document.getElementById('bD').onclick=()=>{hide();newFile('mixed-demo.html',DEMO)};
