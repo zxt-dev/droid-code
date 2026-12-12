@@ -33,3 +33,6 @@ Menu > **GitHub**: paste a fine-grained personal access token (Contents: read an
 - **Open** loads a repo into the editor and previews it instantly
 - **Commit changes** pushes edited files back; **Push this file** sends any file to `owner/repo:path`
 - **Live** opens the repo's GitHub Pages site
+
+## Notebook cells
+Menu > **Notebook** creates a `.nb` file. Cells are Python, SQL, JS, HTML or Text; Python and SQL share one database and JS cells can call `await sql("...")`. Edit cells in the preview and tap the play button, or **Run all**. The file is plain text with `#%% python` style markers, so it can be committed to GitHub.
