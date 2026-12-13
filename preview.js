@@ -82,7 +82,7 @@ function build(n,e,c){const B=BIN[n];
  if(e==='csv'||e==='tsv')return csv(c,e==='csv'?',':'\t');
  if(e==='mmd'||e==='mermaid')return DK+'<pre class=mermaid>'+esc(c)+'</pre>'+SC(CDN.mermaid)+JS('mermaid.initialize({startOnLoad:true,theme:"dark"})');
  if(e==='xml'&&/xmlns:android|<(Linear|Frame|Relative|Constraint)Layout/.test(c))return droid(c);
- if(e==='ts')return langDoc('ts',c);if(e==='lua')return langDoc('lua',c);if(JSCPPURL&&/^(c|cpp|cc|h)$/.test(e))return langDoc('c',c);if(CLOUD[e])return cloudDoc(e);if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
+ if(e==='ts')return langDoc('ts',c);if(e==='lua')return langDoc('lua',c);if(pyLocal()&&/^(c|cpp|cc|h)$/.test(e))return langDoc('c',c);if(e==='rb')return langDoc('rb',c);if(CLOUD[e])return cloudDoc(e);if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
  return DK+'<p style="color:#8b949e">No visual preview for .'+esc(e)+' files. Supported: html (can embed Python and SQL), jsx, js, css, py, sql, md, svg, json, csv, mermaid, Android XML layouts, obj/stl/glb/gltf, images.</p>'}
 const MN=['Code only','Split view','Preview only'],MI=['⌨','◫','👁'];
 function setMode(m){S.mode=m;document.body.className='m'+m;$('pv').hidden=!m;$('ed').style.display=m===2?'none':'';$('bR').textContent=MI[m];persist();if(m)pvNow()}
@@ -123,7 +123,7 @@ catch(x){out.innerHTML="<pre style=color:#ff7b72;white-space:pre-wrap>"+esc(Stri
 }catch(x){st.style.background="#b62324";st.style.color="#fff";st.textContent="Python error: "+(x.message||x)}
 })()`;
 const txtFiles=()=>Object.fromEntries(Object.entries(S.files).filter(([k])=>!BIN[k]));
-const mixJS=()=>JS(getpyJS())+JS(MIX.replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)));
+const mixJS=()=>shimJS()+JS(getpyJS())+JS(MIX.replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)));
 function proj(c){const F=S.files,g=s=>F[s.replace(/^\.?\//,'')];
  c=c.replace(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi,(m,h)=>/\.css$/i.test(h)&&g(h)!=null?'<style>'+g(h)+'</style>':m);
  c=c.replace(/<script\b([^>]*?)\ssrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,(m,a,s,b)=>g(s)!=null?'<script'+a+b+'>'+g(s)+'</script>':m);
@@ -192,7 +192,7 @@ var bar=document.getElementById("bar");
 bar.appendChild(btn("▶ Run all",async function(){for(var i=0;i<cells.length;i++)await runCell(i)}));
 [["python","+ Python"],["sql","+ SQL"],["js","+ JS"],["ts","+ TS"],["lua","+ Lua"],["c","+ C"],["html","+ HTML"],["md","+ Text"]].forEach(function(a){bar.appendChild(btn(a[1],function(){cells.push({l:a[0],c:""});draw();sync();window.scrollTo(0,document.body.scrollHeight)}))});
 cells=parse(RAW);if(!cells.length)cells=[{l:"python",c:""}];draw();`;
-function nbDoc(c){return DK+'<style>'+NBCSS+'</style><div id=bar></div><div id=nb></div><div id=st></div>'+JS(getpyJS())+JS(LANGJS.replace('__LB__',()=>J(libMap())))+JS(NBJS.replace('__NB__',()=>J(c)).replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)).replace('__PY__',()=>J(CDN.py)).replace('__MD__',()=>J(CDN.marked)))}
+function nbDoc(c){return DK+'<style>'+NBCSS+'</style><div id=bar></div><div id=nb></div><div id=st></div>'+shimJS()+JS(getpyJS())+JS(LANGJS.replace('__LB__',()=>J(libMap())))+JS(NBJS.replace('__NB__',()=>J(c)).replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)).replace('__PY__',()=>J(CDN.py)).replace('__MD__',()=>J(CDN.marked)))}
 addEventListener('message',e=>{const d=e.data;if(d&&typeof d.nb==='string'&&e.source===$('pf').contentWindow&&ext(S.act)==='nb'){T.value=d.nb;S.files[S.act]=d.nb;upd();persist()}});
 const NBDEMO=String.raw`#%% md
 # Notebook demo
@@ -224,14 +224,17 @@ const getpyJS=()=>GETPY.replace('__L__',()=>J(pyLocal())).replace('__U__',()=>J(
 const CDNL={babel:'https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js',fengari:'https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js'},JSCPPURL='';
 if(JSCPPURL)CDNL.jscpp=JSCPPURL;
 const VEND={babel:'babel.min.js',fengari:'fengari-web.js',jscpp:JSCPPURL.split('/').pop()};
-const libMap=()=>{const nat=!!pyLocal(),m={};for(const k in CDNL)m[k]=(nat?[location.origin+'/vendor/'+VEND[k]]:[]).concat([CDNL[k]]);return m};
+const libMap=()=>{const nat=!!pyLocal(),o=location.origin+'/vendor/',m={};for(const k in CDNL)m[k]=(nat?[o+VEND[k]]:[]).concat([CDNL[k]]);
+ if(nat)m.jscpp=[o+'JSCPP.js'];
+ const RB='https://cdn.jsdelivr.net/npm/@ruby/3.3-wasm-wasi@2.10.1/dist/';
+ m.ruby=(nat?[o+'ruby-browser.umd.js']:[]).concat([RB+'browser.umd.js']);m.rubywasm=(nat?[o+'ruby.wasm']:[]).concat([RB+'ruby+stdlib.wasm']);return m};
 const CLOUD={java:'^Java \\(JDK',kt:'^Kotlin \\(2',go:'^Go \\(1\\.2',rs:'^Rust \\(1\\.85',cs:'^C# ',swift:'^Swift',dart:'^Dart',rb:'^Ruby',php:'^PHP \\(8',pl:'^Perl',r:'^R \\(4\\.4',hs:'^Haskell',scala:'^Scala \\(3',sh:'^Bash',bash:'^Bash',groovy:'^Groovy',clj:'^Clojure',ex:'^Elixir',exs:'^Elixir',erl:'^Erlang',ml:'^OCaml',pas:'^Pascal',f90:'^Fortran',d:'^D \\(',lisp:'^Common Lisp',cob:'^COBOL',bas:'^Basic',vb:'^Visual',fs:'^F#',asm:'^Assembly',pro:'^Prolog',c:'^C \\(GCC 14',cpp:'^C\\+\\+ \\(GCC 14',cc:'^C\\+\\+ \\(GCC 14'};
 const HARD={java:91,kt:111,go:107,rs:108,cs:51,swift:83,dart:90};
 const LANGJS=String.raw`var LIBS=__LB__,AF2=Object.getPrototypeOf(async function(){}).constructor,LOADED={},LUAPRE='local js=require("js");print=function(...)local t={}for i=1,select("#",...)do t[#t+1]=tostring((select(i,...)))end js.global.console:log(table.concat(t,"\\t"))end;';
 function lj(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("Could not load "+u+" (internet needed the first time)"))};document.head.appendChild(s)})}
 function loadAny(us){return us.reduce(function(p,u){return p.catch(function(){return lj(u)})},Promise.reject())}
 async function runLang(l,code,w){
-var lb={ts:"babel",lua:"fengari",c:"jscpp"}[l];
+var lb={ts:"babel",lua:"fengari",c:"jscpp",rb:"ruby"}[l];
 if(!LIBS[lb])throw new Error("C/C++ is not bundled yet. Save it as a .c or .cpp file and use Run in cloud.");if(!LOADED[lb]){await loadAny(LIBS[lb]);LOADED[lb]=1}
 var oc=console.log,oe=console.error;
 console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};
@@ -239,10 +242,16 @@ console.error=function(){w([].join.call(arguments," "),"#ff7b72")};
 try{
 if(l==="ts"){var js=Babel.transform(code,{presets:["typescript"],filename:"a.ts"}).code;var v=/\bawait\b/.test(js)?await new AF2(js)():(0,eval)(js);if(v!==undefined)w(typeof v==="object"?JSON.stringify(v,null,1):String(v))}
 else if(l==="lua"){fengari.load(LUAPRE+code)()}
+else if(l==="rb"){var R=window["ruby-wasm-wasi"];if(!R||!R.DefaultRubyVM)throw new Error("Ruby engine did not load");
+if(!window.__rb){var resp=null;for(var i=0;i<LIBS.rubywasm.length&&!resp;i++){try{var rr=await fetch(LIBS.rubywasm[i]);if(rr.ok)resp=rr}catch(e){}}
+if(!resp)throw new Error("Could not load Ruby (internet needed the first time)");
+var mod=await WebAssembly.compileStreaming(resp);var rv=await R.DefaultRubyVM(mod);window.__rb=rv.vm}
+var res=window.__rb.eval("$__src=<<'RBEOF'\n"+code+"\nRBEOF\nrequire 'stringio'\n$stdout=StringIO.new;$stderr=$stdout\nbegin;eval($__src);rescue Exception=>e;$stdout.puts(e.class.to_s+': '+e.message);end\n$o=$stdout.string;$stdout=STDOUT;$stderr=STDERR;$o");
+w(String(res))}
 else{var b="";var rc=JSCPP.run(code,"",{stdio:{write:function(s){b+=s}}});w(b+(rc?"\n(exit code "+rc+")":""))}
 }finally{console.log=oc;console.error=oe}}`;
 const CBTN='<p><button onclick="parent.postMessage({cloud:1},\'*\')" style="padding:12px 18px;font-size:16px">Run with full compiler (cloud)</button></p>';
-const langDoc=(l,c)=>DK+'<div id=o style="font:14px monospace;white-space:pre-wrap"></div>'+JS(CONS)+JS(LANGJS.replace('__LB__',()=>J(libMap())))+JS('runLang('+J(l)+','+J(c)+',w).catch(function(x){w(String(x.message||x),"#ff7b72")})')+(l==='c'?CBTN:'');
+const langDoc=(l,c)=>DK+'<div id=o style="font:14px monospace;white-space:pre-wrap"></div>'+JS(CONS)+shimJS()+JS(LANGJS.replace('__LB__',()=>J(libMap())))+JS('runLang('+J(l)+','+J(c)+',w).catch(function(x){w(String(x.message||x),"#ff7b72")})')+(l==='c'||l==='rb'?CBTN:'');
 const cloudDoc=e=>DK+'<p><b>.'+esc(e)+'</b> files run in the cloud on the free public Judge0 server. This needs internet, and your code is sent there when you tap the button.'+(e==='java'?' Name the class <b>Main</b>.':'')+'</p>'+CBTN.replace('Run with full compiler (cloud)','Run in cloud');
 async function cloudRun(){
  const n=S.act,e=ext(n),rx=CLOUD[e];if(!rx)return;
@@ -257,3 +266,13 @@ async function cloudRun(){
   pf.srcdoc=DK+'<p style="color:#8b949e">'+esc((r.status&&r.status.description)||'Done')+(r.time?' · '+esc(r.time)+'s':'')+'</p><pre>'+esc(r.stdout||'(no output)')+'</pre>'+(bad?'<pre style="color:#ff7b72">'+esc(bad)+'</pre>':'')+back}
  catch(x){pf.srcdoc=DK+'<pre style="color:#ff7b72">'+esc(String(x.message||x))+'</pre>'+back}}
 addEventListener('message',e=>{if(e.data&&e.data.cloud&&e.source===$('pf').contentWindow)cloudRun()});
+
+const SHIM=String.raw`(function(){var of=window.fetch.bind(window),P={},n=0,BASE=__B__;
+window.addEventListener("message",function(e){var d=e.data;if(d&&d.lfid&&P[d.lfid]){var p=P[d.lfid];delete P[d.lfid];d.err?p[1](new Error("local file missing")):p[0](d.buf)}});
+window.fetch=function(u,o){var s=String(u&&u.url||u);
+if(BASE&&(s.indexOf(BASE+"/pyodide/")===0||s.indexOf(BASE+"/vendor/")===0)){return new Promise(function(ok,no){var id=++n;P[id]=[function(b){var t=/\.wasm$/.test(s)?"application/wasm":/\.json$/.test(s)?"application/json":"application/octet-stream";ok(new Response(b,{status:200,headers:{"Content-Type":t}}))},no];parent.postMessage({lf:s,id:id},"*")})}
+return of(u,o)}})();`;
+const shimJS=()=>JS(SHIM.replace('__B__',()=>J(pyLocal()?location.origin:'')));
+addEventListener('message',async e=>{const d=e.data;if(!d||!d.lf||e.source!==$('pf').contentWindow)return;
+ const b=location.origin;try{if(d.lf.indexOf(b+'/pyodide/')!==0&&d.lf.indexOf(b+'/vendor/')!==0)throw 0;
+  const r=await fetch(d.lf);if(!r.ok)throw 0;const buf=await r.arrayBuffer();e.source.postMessage({lfid:d.id,buf:buf},'*',[buf])}catch(x){e.source.postMessage({lfid:d.id,err:1},'*')}});
