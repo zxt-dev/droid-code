@@ -49,3 +49,6 @@ Menu > **Notebook** creates a `.nb` file. Cells are Python, SQL, JS, HTML or Tex
 - **Run offline in the app:** JavaScript, TypeScript, Python, SQL, Lua, C/C++ (JSCPP, a subset), HTML/CSS/React, Markdown and more. The Android APK bundles these; the website downloads them on first use.
 - **Run in the cloud (tap Run in cloud, internet needed):** Java, Kotlin, Go, Rust, C#, Swift, Dart, Ruby, PHP, Perl, R, Haskell, Scala, Bash and others, using the free public Judge0 service. Your code is sent there only after you confirm.
 - Notebook cells also support TypeScript, Lua and C/C++.
+
+## More offline languages
+Go (Yaegi), Ruby, C/C++ (subset), Scheme (BiwaScheme) and Prolog (Tau Prolog) run offline in the Android app. For Prolog, add queries as lines starting with `?-`, or define `main`. Notebook cells support Go, Ruby, Scheme and Prolog too.
