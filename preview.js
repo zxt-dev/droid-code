@@ -82,7 +82,7 @@ function build(n,e,c){const B=BIN[n];
  if(e==='csv'||e==='tsv')return csv(c,e==='csv'?',':'\t');
  if(e==='mmd'||e==='mermaid')return DK+'<pre class=mermaid>'+esc(c)+'</pre>'+SC(CDN.mermaid)+JS('mermaid.initialize({startOnLoad:true,theme:"dark"})');
  if(e==='xml'&&/xmlns:android|<(Linear|Frame|Relative|Constraint)Layout/.test(c))return droid(c);
- if(e==='ts')return langDoc('ts',c);if(e==='lua')return langDoc('lua',c);if(pyLocal()&&/^(c|cpp|cc|h)$/.test(e))return langDoc('c',c);if(e==='rb')return langDoc('rb',c);if(CLOUD[e])return cloudDoc(e);if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
+ if(e==='ts')return langDoc('ts',c);if(e==='lua')return langDoc('lua',c);if(pyLocal()&&/^(c|cpp|cc|h)$/.test(e))return langDoc('c',c);if(e==='rb')return langDoc('rb',c);if(e==='go'&&pyLocal())return langDoc('go',c);if(CLOUD[e])return cloudDoc(e);if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
  return DK+'<p style="color:#8b949e">No visual preview for .'+esc(e)+' files. Supported: html (can embed Python and SQL), jsx, js, css, py, sql, md, svg, json, csv, mermaid, Android XML layouts, obj/stl/glb/gltf, images.</p>'}
 const MN=['Code only','Split view','Preview only'],MI=['⌨','◫','👁'];
 function setMode(m){S.mode=m;document.body.className='m'+m;$('pv').hidden=!m;$('ed').style.display=m===2?'none':'';$('bR').textContent=MI[m];persist();if(m)pvNow()}
@@ -225,7 +225,7 @@ const CDNL={babel:'https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.m
 if(JSCPPURL)CDNL.jscpp=JSCPPURL;
 const VEND={babel:'babel.min.js',fengari:'fengari-web.js',jscpp:JSCPPURL.split('/').pop()};
 const libMap=()=>{const nat=!!pyLocal(),o=location.origin+'/vendor/',m={};for(const k in CDNL)m[k]=(nat?[o+VEND[k]]:[]).concat([CDNL[k]]);
- if(nat)m.jscpp=[o+'JSCPP.js'];
+ if(nat){m.jscpp=[o+'JSCPP.js'];m.wasmexec=[o+'wasm_exec.js'];m.yaegi=[o+'yaegi.wasm']}
  const RB='https://cdn.jsdelivr.net/npm/@ruby/3.3-wasm-wasi@2.10.1/dist/';
  m.ruby=(nat?[o+'ruby-browser.umd.js']:[]).concat([RB+'browser.umd.js']);m.rubywasm=(nat?[o+'ruby.wasm']:[]).concat([RB+'ruby+stdlib.wasm']);return m};
 const CLOUD={java:'^Java \\(JDK',kt:'^Kotlin \\(2',go:'^Go \\(1\\.2',rs:'^Rust \\(1\\.85',cs:'^C# ',swift:'^Swift',dart:'^Dart',rb:'^Ruby',php:'^PHP \\(8',pl:'^Perl',r:'^R \\(4\\.4',hs:'^Haskell',scala:'^Scala \\(3',sh:'^Bash',bash:'^Bash',groovy:'^Groovy',clj:'^Clojure',ex:'^Elixir',exs:'^Elixir',erl:'^Erlang',ml:'^OCaml',pas:'^Pascal',f90:'^Fortran',d:'^D \\(',lisp:'^Common Lisp',cob:'^COBOL',bas:'^Basic',vb:'^Visual',fs:'^F#',asm:'^Assembly',pro:'^Prolog',c:'^C \\(GCC 14',cpp:'^C\\+\\+ \\(GCC 14',cc:'^C\\+\\+ \\(GCC 14'};
@@ -234,7 +234,7 @@ const LANGJS=String.raw`var LIBS=__LB__,AF2=Object.getPrototypeOf(async function
 function lj(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("Could not load "+u+" (internet needed the first time)"))};document.head.appendChild(s)})}
 function loadAny(us){return us.reduce(function(p,u){return p.catch(function(){return lj(u)})},Promise.reject())}
 async function runLang(l,code,w){
-var lb={ts:"babel",lua:"fengari",c:"jscpp",rb:"ruby"}[l];
+var lb={ts:"babel",lua:"fengari",c:"jscpp",rb:"ruby",go:"wasmexec"}[l];
 if(!LIBS[lb])throw new Error("C/C++ is not bundled yet. Save it as a .c or .cpp file and use Run in cloud.");if(!LOADED[lb]){await loadAny(LIBS[lb]);LOADED[lb]=1}
 var oc=console.log,oe=console.error;
 console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};
@@ -242,6 +242,8 @@ console.error=function(){w([].join.call(arguments," "),"#ff7b72")};
 try{
 if(l==="ts"){var js=Babel.transform(code,{presets:["typescript"],filename:"a.ts"}).code;var v=/\bawait\b/.test(js)?await new AF2(js)():(0,eval)(js);if(v!==undefined)w(typeof v==="object"?JSON.stringify(v,null,1):String(v))}
 else if(l==="lua"){fengari.load(LUAPRE+code)()}
+else if(l==="go"){if(!window.__go){if(typeof Go==="undefined")throw new Error("Go engine did not load");var G2=new Go(),rs=await fetch(LIBS.yaegi[0]);if(!rs.ok)throw new Error("Go engine file missing");var gi=await WebAssembly.instantiateStreaming(rs,G2.importObject);G2.run(gi.instance);await new Promise(function(r){setTimeout(r,100)});window.__go=1}
+var gr=goRun(code);if(gr.out)w(gr.out);if(gr.err)w(gr.err,"#ff7b72")}
 else if(l==="rb"){var R=window["ruby-wasm-wasi"];if(!R||!R.DefaultRubyVM)throw new Error("Ruby engine did not load");
 if(!window.__rb){var resp=null;for(var i=0;i<LIBS.rubywasm.length&&!resp;i++){try{var rr=await fetch(LIBS.rubywasm[i]);if(rr.ok)resp=rr}catch(e){}}
 if(!resp)throw new Error("Could not load Ruby (internet needed the first time)");
@@ -251,7 +253,7 @@ w(String(res))}
 else{var b="";var rc=JSCPP.run(code,"",{stdio:{write:function(s){b+=s}}});w(b+(rc?"\n(exit code "+rc+")":""))}
 }finally{console.log=oc;console.error=oe}}`;
 const CBTN='<p><button onclick="parent.postMessage({cloud:1},\'*\')" style="padding:12px 18px;font-size:16px">Run with full compiler (cloud)</button></p>';
-const langDoc=(l,c)=>DK+'<div id=o style="font:14px monospace;white-space:pre-wrap"></div>'+JS(CONS)+shimJS()+JS(LANGJS.replace('__LB__',()=>J(libMap())))+JS('runLang('+J(l)+','+J(c)+',w).catch(function(x){w(String(x.message||x),"#ff7b72")})')+(l==='c'||l==='rb'?CBTN:'');
+const langDoc=(l,c)=>DK+'<div id=o style="font:14px monospace;white-space:pre-wrap"></div>'+JS(CONS)+shimJS()+JS(LANGJS.replace('__LB__',()=>J(libMap())))+JS('runLang('+J(l)+','+J(c)+',w).catch(function(x){w(String(x.message||x),"#ff7b72")})')+(l==='c'||l==='rb'||l==='go'?CBTN:'');
 const cloudDoc=e=>DK+'<p><b>.'+esc(e)+'</b> files run in the cloud on the free public Judge0 server. This needs internet, and your code is sent there when you tap the button.'+(e==='java'?' Name the class <b>Main</b>.':'')+'</p>'+CBTN.replace('Run with full compiler (cloud)','Run in cloud');
 async function cloudRun(){
  const n=S.act,e=ext(n),rx=CLOUD[e];if(!rx)return;
