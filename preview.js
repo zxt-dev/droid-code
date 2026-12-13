@@ -82,7 +82,7 @@ function build(n,e,c){const B=BIN[n];
  if(e==='csv'||e==='tsv')return csv(c,e==='csv'?',':'\t');
  if(e==='mmd'||e==='mermaid')return DK+'<pre class=mermaid>'+esc(c)+'</pre>'+SC(CDN.mermaid)+JS('mermaid.initialize({startOnLoad:true,theme:"dark"})');
  if(e==='xml'&&/xmlns:android|<(Linear|Frame|Relative|Constraint)Layout/.test(c))return droid(c);
- if(e==='ts')return langDoc('ts',c);if(e==='lua')return langDoc('lua',c);if(pyLocal()&&/^(c|cpp|cc|h)$/.test(e))return langDoc('c',c);if(e==='rb')return langDoc('rb',c);if(e==='scm'||e==='ss'||e==='scheme')return langDoc('scm',c);if(e==='pro'||e==='prolog'||(e==='pl'&&(/:-|\?-/.test(c)||(!/;\s*$/m.test(c)&&/\)\s*\.\s*$/m.test(c)))))return langDoc('pl',c);if(e==='go'&&pyLocal())return langDoc('go',c);if(CLOUD[e])return cloudDoc(e);if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
+ if(e==='ts')return langDoc('ts',c);if(e==='lua')return langDoc('lua',c);if(pyLocal()&&/^(c|cpp|cc|h)$/.test(e))return langDoc('c',c);if(e==='java'&&nativeJava())return javaDoc();if(e==='rb')return langDoc('rb',c);if(e==='scm'||e==='ss'||e==='scheme')return langDoc('scm',c);if(e==='pro'||e==='prolog'||(e==='pl'&&(/:-|\?-/.test(c)||(!/;\s*$/m.test(c)&&/\)\s*\.\s*$/m.test(c)))))return langDoc('pl',c);if(e==='go'&&pyLocal())return langDoc('go',c);if(CLOUD[e])return cloudDoc(e);if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
  return DK+'<p style="color:#8b949e">No visual preview for .'+esc(e)+' files. Supported: html (can embed Python and SQL), jsx, js, css, py, sql, md, svg, json, csv, mermaid, Android XML layouts, obj/stl/glb/gltf, images.</p>'}
 const MN=['Code only','Split view','Preview only'],MI=['⌨','◫','👁'];
 function setMode(m){S.mode=m;document.body.className='m'+m;$('pv').hidden=!m;$('ed').style.display=m===2?'none':'';$('bR').textContent=MI[m];persist();if(m)pvNow()}
@@ -293,3 +293,13 @@ const shimJS=()=>JS(SHIM.replace('__B__',()=>J(pyLocal()?location.origin:'')));
 addEventListener('message',async e=>{const d=e.data;if(!d||!d.lf||e.source!==$('pf').contentWindow)return;
  const b=location.origin;try{if(d.lf.indexOf(b+'/pyodide/')!==0&&d.lf.indexOf(b+'/vendor/')!==0)throw 0;
   const r=await fetch(d.lf);if(!r.ok)throw 0;const buf=await r.arrayBuffer();e.source.postMessage({lfid:d.id,buf:buf},'*',[buf])}catch(x){e.source.postMessage({lfid:d.id,err:1},'*')}});
+
+const nativeJava=()=>{const C=window.Capacitor;return !!(C&&C.isNativePlatform&&C.isNativePlatform()&&typeof C.nativePromise==='function')};
+const JBTN=t=>'<p><button onclick="parent.postMessage({java:1},\'*\')" style="padding:12px 18px;font-size:16px">'+t+'</button></p>';
+const javaDoc=()=>DK+'<p><b>.java</b> runs offline in this app: it is compiled on your phone with the Eclipse Java compiler. Put <code>main</code> in a class named <b>Main</b> (or a public class).</p>'+JBTN('Run Java');
+async function javaRun(){const pf=$('pf'),n=S.act;
+ pf.srcdoc=DK+'<p>Compiling and running '+esc(n)+'... (the first run takes a few seconds)</p>';
+ try{const r=await Capacitor.nativePromise('JavaRunner','run',{code:S.files[n]});
+  pf.srcdoc=DK+(r.err?'<pre style="color:#ff7b72">'+esc(r.err)+'</pre>':'')+'<pre>'+esc(r.out||(r.err?'':'(no output)'))+'</pre>'+JBTN('Run again')}
+ catch(x){pf.srcdoc=DK+'<pre style="color:#ff7b72">'+esc(String(x.message||x))+'</pre><p>If this says the plugin is missing, use the cloud instead.</p>'+CBTN.replace('Run with full compiler (cloud)','Run in cloud')}}
+addEventListener('message',e=>{if(e.data&&e.data.java&&e.source===$('pf').contentWindow)javaRun()});
