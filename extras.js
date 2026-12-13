@@ -1,0 +1,60 @@
+(function(){
+const SUPPORT_URL='';
+const row=document.querySelector('#sheet .row');
+const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;row.appendChild(b)};
+const css=document.createElement('style');
+css.textContent='html.th-light{--bg:#fff;--p:#f3f4f6;--b:#d0d7de;--t:#1f2328;--m:#656d76;--a:#0969da}html.th-amoled{--bg:#000;--p:#0a0a0a;--b:#222}html.th-light #ta{caret-color:#000}html.th-light .k{color:#cf222e}html.th-light .s{color:#0a3069}html.th-light .c{color:#6e7781}html.th-light .n{color:#0550ae}html.th-light .f{color:#8250df}html.th-light .t{color:#116329}html.th-light .a{color:#953800}';
+document.head.appendChild(css);
+const TH=['dark','light','amoled'];
+function applyTheme(){document.documentElement.className='th-'+(S.theme||'dark');const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#0d1117'}
+add('Theme',()=>{S.theme=TH[(TH.indexOf(S.theme||'dark')+1)%3];applyTheme();persist();msg('Theme: '+S.theme)});
+setTimeout(applyTheme,0);
+const SN=[
+['HTML page',['<!doctype html>','<html>','<head>','<meta name="viewport" content="width=device-width,initial-scale=1">','<title>Page</title>','</head>','<body>','  ','</body>','</html>',''].join('\n')],
+['HTML + Python + SQL',['<script type="text/sql">','CREATE TABLE t(name TEXT, n INT);','INSERT INTO t VALUES(\'a\',1),(\'b\',2);','SELECT * FROM t;','</script>','<script type="text/python">','print(db.execute("select sum(n) from t").fetchone()[0])','</script>',''].join('\n')],
+['Flexbox center','display:flex;\nalign-items:center;\njustify-content:center;\n'],
+['Fetch JSON (JS)','const r = await fetch("https://api.github.com");\nconst data = await r.json();\nconsole.log(data);\n'],
+['Python function','def name(x):\n    return x\n\nprint(name(1))\n'],
+['Python loop','for i in range(5):\n    print(i)\n'],
+['SQL table','CREATE TABLE t(id INTEGER PRIMARY KEY, name TEXT);\nINSERT INTO t(name) VALUES(\'a\'),(\'b\');\nSELECT * FROM t;\n'],
+['React component','function App(){\n  const [n,setN]=useState(0);\n  return <button onClick={()=>setN(n+1)}>Taps: {n}</button>;\n}\nexport default App;\n'],
+['Android XML layout',['<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"','  android:layout_width="match_parent"','  android:layout_height="match_parent"','  android:orientation="vertical"','  android:padding="16dp">','  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hello" android:textSize="24sp"/>','  <Button android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tap me"/>','</LinearLayout>',''].join('\n')],
+['Notebook cell','#%% python\n']];
+const sn=document.createElement('div');sn.className='ov';sn.hidden=true;sn.innerHTML='<div class="pane"></div>';document.body.appendChild(sn);
+sn.firstChild.innerHTML='<b>Snippets</b>'+SN.map((s,i)=>'<button data-i="'+i+'" style="text-align:left">'+esc(s[0])+'</button>').join('');
+sn.onclick=e=>{if(e.target===sn)return hide();const b=e.target.closest('button');if(!b)return;const s=SN[+b.dataset.i];hide();setTimeout(()=>{if(S.mode===2)setMode(1);ins(s[1])},150)};
+add('Snippets',()=>show(sn));
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t.push(c>>>0)}return t})();
+const crc=b=>{let r=-1;for(let i=0;i<b.length;i++)r=crcT[(r^b[i])&255]^(r>>>8);return(r^-1)>>>0};
+const u16=n=>[n&255,(n>>8)&255],u32=n=>[n&255,(n>>8)&255,(n>>16)&255,(n>>>24)&255];
+function zip(files){const te=new TextEncoder(),parts=[],cd=[];let off=0;
+ for(const f of files){const nb=te.encode(f[0]),d=f[1],c=crc(d),sz=u32(d.length),nl=u16(nb.length);
+  const h=new Uint8Array([0x50,0x4b,3,4,20,0,0,8,0,0,0,0,33,0,...u32(c),...sz,...sz,...nl,0,0]);
+  const g=new Uint8Array([0x50,0x4b,1,2,20,0,20,0,0,8,0,0,0,0,33,0,...u32(c),...sz,...sz,...nl,0,0,0,0,0,0,0,0,0,0,0,0,...u32(off)]);
+  parts.push(h,nb,d);cd.push(g,nb);off+=h.length+nb.length+d.length}
+ let cs=0;cd.forEach(x=>cs+=x.length);const n=files.length;
+ const e=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(n),...u16(n),...u32(cs),...u32(off),0,0]);
+ return new Blob([...parts,...cd,e],{type:'application/zip'})}
+async function saveBlob(b,n){const C=window.Capacitor,P=C&&C.Plugins;
+ try{if(C&&C.isNativePlatform&&C.isNativePlatform()&&P&&P.Filesystem&&P.Share){const d=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});const w=await P.Filesystem.writeFile({path:n,data:d,directory:'CACHE'});await P.Share.share({title:n,url:w.uri,dialogTitle:'Save '+n});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);msg('Saved to Downloads')}catch(x){msg('Export failed: '+(x.message||x))}}
+add('Export ZIP',()=>{const te=new TextEncoder(),f=[];for(const k in S.files)f.push([k,te.encode(S.files[k])]);
+ for(const k in BIN){const m=/^data:[^;]*;base64,(.*)$/.exec(BIN[k]);if(m)f.push([k,Uint8Array.from(atob(m[1]),c=>c.charCodeAt(0))])}
+ if(!f.length)return msg('Nothing to export');saveBlob(zip(f),'droid-code-project.zip')});
+async function publish(){
+ if(!window.GH||!GH.tok())return msg('Connect GitHub first (GitHub button)');
+ if(!/^html?$/.test(ext(S.act)))return msg('Open an HTML file first');
+ try{const u=await GH.api('/user'),nm=(prompt('Site name (letters, numbers, dashes)',S.act.replace(/\.\w+$/,'').replace(/[^\w-]/g,'-')||'my-site')||'').trim();if(!nm)return;
+  const rp=u.login+'/'+nm;let r;
+  try{r=await GH.api('/repos/'+rp)}catch(e){r=await GH.api('/user/repos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm,auto_init:true,description:'Published from Droid Code'})});await new Promise(z=>setTimeout(z,2000))}
+  const br=r.default_branch||'main',html=S.files[S.act],fl={'index.html':html};
+  for(const k in S.files)if(k!==S.act&&!/\.nb$/.test(k)&&html.indexOf(k)>=0)fl[k]=S.files[k];
+  msg('Publishing '+Object.keys(fl).length+' file(s)...');
+  for(const p in fl){let sha;try{sha=(await GH.api('/repos/'+rp+'/contents/'+p+'?ref='+br)).sha}catch(e){}await GH.put(rp,p,fl[p],sha,br,'Publish from Droid Code')}
+  try{await GH.api('/repos/'+rp+'/pages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:{branch:br,path:'/'}})})}catch(e){}
+  const url='https://'+u.login+'.github.io/'+nm+'/';
+  try{await navigator.clipboard.writeText(url)}catch(e){}
+  prompt('Live in about a minute. Link (copied if allowed):',url)}catch(x){msg(x.message)}}
+add('Publish',publish);
+if(SUPPORT_URL)add('♥ Support',()=>(window.GH?GH.openUrl:u=>window.open(u,'_blank'))(SUPPORT_URL));
+})();
