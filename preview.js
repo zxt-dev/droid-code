@@ -232,7 +232,7 @@ function lj(u){return new Promise(function(ok,no){var s=document.createElement("
 function loadAny(us){return us.reduce(function(p,u){return p.catch(function(){return lj(u)})},Promise.reject())}
 async function runLang(l,code,w){
 var lb={ts:"babel",lua:"fengari",c:"jscpp"}[l];
-if(!LOADED[lb]){await loadAny(LIBS[lb]);LOADED[lb]=1}
+if(!LIBS[lb])throw new Error("C/C++ is not bundled yet. Save it as a .c or .cpp file and use Run in cloud.");if(!LOADED[lb]){await loadAny(LIBS[lb]);LOADED[lb]=1}
 var oc=console.log,oe=console.error;
 console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};
 console.error=function(){w([].join.call(arguments," "),"#ff7b72")};
