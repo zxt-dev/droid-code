@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "preview.js"
       - "github.js"
+      - "extras.js"
 permissions:
   contents: write
 jobs:
@@ -24,7 +25,14 @@ jobs:
       - name: Prepare web files
         run: |
           mkdir www
-          cp index.html preview.js github.js sw.js manifest.webmanifest icon-192.png icon-512.png www/
+          cp index.html preview.js github.js extras.js sw.js manifest.webmanifest icon-192.png icon-512.png www/
+      - name: Bundle offline Python
+        run: |
+          mkdir -p www/pyodide && cd www/pyodide
+          B=https://cdn.jsdelivr.net/pyodide/v0.26.4/full
+          for f in pyodide.js pyodide.asm.js pyodide.asm.wasm python_stdlib.zip pyodide-lock.json; do curl -fsSL -O $B/$f; done
+          F=$(python3 -c "import json;print(json.load(open('pyodide-lock.json'))['packages']['sqlite3']['file_name'])")
+          curl -fsSL -O $B/$F
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
