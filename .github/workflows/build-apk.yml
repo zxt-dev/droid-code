@@ -69,6 +69,16 @@ jobs:
             cp "$(find "$(go env GOROOT)" -name wasm_exec.js | head -1)" "$GITHUB_WORKSPACE/www/vendor/wasm_exec.js"
           ) > /tmp/golog 2>&1 || true
           if [ ! -f "$GITHUB_WORKSPACE/www/vendor/yaegi.wasm" ]; then echo "::error title=GoBuild::$(tail -n 14 /tmp/golog | tr '\n' ' ' | cut -c1-1200)"; fi
+      - name: Bundle Scheme and Prolog engines
+        continue-on-error: true
+        run: |
+          mkdir -p www/vendor /tmp/eng2
+          cd /tmp/eng2
+          npm init -y >/dev/null
+          npm i biwascheme@0.8.3 tau-prolog@0.3.4 >/dev/null
+          cp node_modules/biwascheme/release/biwascheme-min.js $GITHUB_WORKSPACE/www/vendor/biwascheme-min.js
+          cp node_modules/tau-prolog/modules/core.js $GITHUB_WORKSPACE/www/vendor/tau-core.js
+          cp node_modules/tau-prolog/modules/lists.js $GITHUB_WORKSPACE/www/vendor/tau-lists.js
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
