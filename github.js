@@ -55,5 +55,5 @@ const TURL='https://github.com/settings/tokens/new?scopes=repo,workflow&descript
 const openUrl=u=>{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.Browser)C.Plugins.Browser.open({url:u});else window.open(u,'_blank')};
 async function paste(q){try{const t=((await navigator.clipboard.readText())||'').trim();if(/^(ghp_|github_pat_|gho_|ghu_)\w+$/.test(t)){tok=t;localStorage.setItem(K,tok);me=null;render()}else if(!q)msg('Copy the token first, then tap again')}catch(x){if(!q)msg('Cannot read the clipboard. Long-press the box and paste.')}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!el.hidden&&!tok)paste(true)});
-const go=()=>{show(el);render()};['bG','bGH'].forEach(i=>document.getElementById(i).onclick=go);
+window.GH={api:api,put:put,tok:()=>tok,openUrl:openUrl};const go=()=>{show(el);render()};['bG','bGH'].forEach(i=>document.getElementById(i).onclick=go);
 })();
