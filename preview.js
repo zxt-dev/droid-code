@@ -111,7 +111,7 @@ var bl=[].slice.call(document.querySelectorAll('script[type="text/python"],scrip
 var st=document.createElement("div");st.style.cssText="position:fixed;top:0;right:0;background:#161b22;color:#8b949e;font:11px monospace;padding:3px 8px;z-index:99998";st.textContent="Loading Python...";document.body.appendChild(st);
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function tbl(r){return "<table style='border-collapse:collapse;margin:6px 0'><tr>"+r.cols.map(function(c){return "<th style='border:1px solid #888;padding:4px 8px'>"+esc(c)+"</th>"}).join("")+"</tr>"+r.rows.map(function(x){return "<tr>"+x.map(function(v){return "<td style='border:1px solid #888;padding:4px 8px'>"+esc(String(v))+"</td>"}).join("")+"</tr>"}).join("")+"</table>"}
-try{var p=await loadPyodide();await p.loadPackage("sqlite3");for(var k in FILES)p.FS.writeFile(k,FILES[k]);await p.runPythonAsync(SETUP);
+try{var p=await getPy();for(var k in FILES)p.FS.writeFile(k,FILES[k]);await p.runPythonAsync(SETUP);
 window.py=function(c){return p.runPythonAsync(c)};
 window.sql=async function(q){var r=JSON.parse(p.globals.get("__sql")(q)),l=r[r.length-1];return l?l.rows.map(function(x){var o={};l.cols.forEach(function(c,i){o[c]=x[i]});return o}):[]};
 st.textContent="Python ready";setTimeout(function(){st.remove()},1500);
@@ -123,7 +123,7 @@ catch(x){out.innerHTML="<pre style=color:#ff7b72;white-space:pre-wrap>"+esc(Stri
 }catch(x){st.style.background="#b62324";st.style.color="#fff";st.textContent="Python error: "+(x.message||x)}
 })()`;
 const txtFiles=()=>Object.fromEntries(Object.entries(S.files).filter(([k])=>!BIN[k]));
-const mixJS=()=>SC(CDN.py)+JS(MIX.replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)));
+const mixJS=()=>JS(getpyJS())+JS(MIX.replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)));
 function proj(c){const F=S.files,g=s=>F[s.replace(/^\.?\//,'')];
  c=c.replace(/<link\b[^>]*href=["']([^"']+)["'][^>]*>/gi,(m,h)=>/\.css$/i.test(h)&&g(h)!=null?'<style>'+g(h)+'</style>':m);
  c=c.replace(/<script\b([^>]*?)\ssrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,(m,a,s,b)=>g(s)!=null?'<script'+a+b+'>'+g(s)+'</script>':m);
@@ -164,7 +164,7 @@ function sync(){clearTimeout(tm);tm=setTimeout(function(){parent.postMessage({nb
 function fit(t){t.style.height="auto";t.style.height=Math.max(60,t.scrollHeight)+"px"}
 function loadJs(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("Could not load "+u+" (internet needed)"))};document.head.appendChild(s)})}
 function tbl(r){return "<table style='border-collapse:collapse;margin:6px 0'><tr>"+r.cols.map(function(c){return "<th style='border:1px solid #888;padding:4px 8px'>"+esc(c)+"</th>"}).join("")+"</tr>"+r.rows.map(function(x){return "<tr>"+x.map(function(v){return "<td style='border:1px solid #888;padding:4px 8px'>"+esc(v)+"</td>"}).join("")+"</tr>"}).join("")+"</table>"}
-function ensurePy(){if(!pyP){pyP=(async function(){setSt("Loading Python (first time ~10 MB)...");await loadJs(PYURL);PYO=await loadPyodide();await PYO.loadPackage("sqlite3");for(var k in FILES)PYO.FS.writeFile(k,FILES[k]);await PYO.runPythonAsync(SETUP);
+function ensurePy(){if(!pyP){pyP=(async function(){setSt("Loading Python (first time ~10 MB)...");PYO=await getPy();for(var k in FILES)PYO.FS.writeFile(k,FILES[k]);await PYO.runPythonAsync(SETUP);
 window.py=function(c){return PYO.runPythonAsync(c)};
 window.sql=async function(q){var r=JSON.parse(PYO.globals.get("__sql")(q)),l=r[r.length-1];return l?l.rows.map(function(x){var o={};l.cols.forEach(function(c,i){o[c]=x[i]});return o}):[]};
 setSt("")})();pyP.catch(function(){pyP=null;setSt("")})}return pyP}
@@ -191,7 +191,7 @@ var bar=document.getElementById("bar");
 bar.appendChild(btn("▶ Run all",async function(){for(var i=0;i<cells.length;i++)await runCell(i)}));
 [["python","+ Python"],["sql","+ SQL"],["js","+ JS"],["html","+ HTML"],["md","+ Text"]].forEach(function(a){bar.appendChild(btn(a[1],function(){cells.push({l:a[0],c:""});draw();sync();window.scrollTo(0,document.body.scrollHeight)}))});
 cells=parse(RAW);if(!cells.length)cells=[{l:"python",c:""}];draw();`;
-function nbDoc(c){return DK+'<style>'+NBCSS+'</style><div id=bar></div><div id=nb></div><div id=st></div>'+JS(NBJS.replace('__NB__',()=>J(c)).replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)).replace('__PY__',()=>J(CDN.py)).replace('__MD__',()=>J(CDN.marked)))}
+function nbDoc(c){return DK+'<style>'+NBCSS+'</style><div id=bar></div><div id=nb></div><div id=st></div>'+JS(getpyJS())+JS(NBJS.replace('__NB__',()=>J(c)).replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)).replace('__PY__',()=>J(CDN.py)).replace('__MD__',()=>J(CDN.marked)))}
 addEventListener('message',e=>{const d=e.data;if(d&&typeof d.nb==='string'&&e.source===$('pf').contentWindow&&ext(S.act)==='nb'){T.value=d.nb;S.files[S.act]=d.nb;upd();persist()}});
 const NBDEMO=String.raw`#%% md
 # Notebook demo
@@ -211,3 +211,11 @@ console.log("Top player:", top[0].name)
 <b style="color:#58a6ff">HTML cells render live</b>
 `;
 document.getElementById('bNB').onclick=()=>{hide();newFile('notebook.nb',NBDEMO);setTimeout(()=>{setMode(2);msg('Edit cells here. Use the view button to see the code.')},120)};
+
+const GETPY=String.raw`var PYL=__L__,PYU=__U__;
+function ljs(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("load "+u))};document.head.appendChild(s)})}
+async function getPy(){var p;
+if(PYL){try{await ljs(PYL+"pyodide.js");p=await loadPyodide({indexURL:PYL});await p.loadPackage("sqlite3");return p}catch(e){}}
+await ljs(PYU);p=await loadPyodide();await p.loadPackage("sqlite3");return p}`;
+const pyLocal=()=>{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?location.origin+'/pyodide/':''};
+const getpyJS=()=>GETPY.replace('__L__',()=>J(pyLocal())).replace('__U__',()=>J(CDN.py));
