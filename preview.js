@@ -82,7 +82,7 @@ function build(n,e,c){const B=BIN[n];
  if(e==='csv'||e==='tsv')return csv(c,e==='csv'?',':'\t');
  if(e==='mmd'||e==='mermaid')return DK+'<pre class=mermaid>'+esc(c)+'</pre>'+SC(CDN.mermaid)+JS('mermaid.initialize({startOnLoad:true,theme:"dark"})');
  if(e==='xml'&&/xmlns:android|<(Linear|Frame|Relative|Constraint)Layout/.test(c))return droid(c);
- if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
+ if(e==='ts')return langDoc('ts',c);if(e==='lua')return langDoc('lua',c);if(JSCPPURL&&/^(c|cpp|cc|h)$/.test(e))return langDoc('c',c);if(CLOUD[e])return cloudDoc(e);if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
  return DK+'<p style="color:#8b949e">No visual preview for .'+esc(e)+' files. Supported: html (can embed Python and SQL), jsx, js, css, py, sql, md, svg, json, csv, mermaid, Android XML layouts, obj/stl/glb/gltf, images.</p>'}
 const MN=['Code only','Split view','Preview only'],MI=['⌨','◫','👁'];
 function setMode(m){S.mode=m;document.body.className='m'+m;$('pv').hidden=!m;$('ed').style.display=m===2?'none':'';$('bR').textContent=MI[m];persist();if(m)pvNow()}
@@ -157,7 +157,7 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function btn(t,f){var b=el("button",null,t);b.onclick=f;return b}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function setSt(t){stt.textContent=t;stt.style.display=t?"block":"none"}
-function norm(s){s=(s||"").toLowerCase();return{py:"python",python:"python",sql:"sql",js:"js",javascript:"js",html:"html",md:"md",markdown:"md",text:"md"}[s]||"python"}
+function norm(s){s=(s||"").toLowerCase();return{py:"python",python:"python",sql:"sql",js:"js",javascript:"js",html:"html",md:"md",markdown:"md",text:"md",ts:"ts",typescript:"ts",lua:"lua",c:"c",cpp:"c"}[s]||"python"}
 function parse(t){var o=[],cur=null;t.split("\n").forEach(function(l){var m=/^#%%\s*(\w*)/.exec(l);if(m){cur={l:norm(m[1]),c:[]};o.push(cur)}else{if(!cur){if(!l.trim())return;cur={l:"python",c:[]};o.push(cur)}cur.c.push(l)}});return o.map(function(x){return{l:x.l,c:x.c.join("\n").replace(/\n+$/,"")}})}
 function ser(){return cells.map(function(c){return "#%% "+c.l+"\n"+c.c}).join("\n")+"\n"}
 function sync(){clearTimeout(tm);tm=setTimeout(function(){parent.postMessage({nb:ser()},"*")},300)}
@@ -175,13 +175,14 @@ if(c.l==="md"){if(!window.marked)await loadJs(MDURL);od.innerHTML=marked.parse(c
 else if(c.l==="html"){od.appendChild(document.createRange().createContextualFragment(c.c))}
 else if(c.l==="sql"){await ensurePy();var r=JSON.parse(PYO.globals.get("__sql")(c.c));od.innerHTML=r.map(tbl).join("")||"<i>OK</i>"}
 else if(c.l==="python"){await ensurePy();PYO.setStdout({batched:function(s){w(s)}});PYO.setStderr({batched:function(s){w(s,1)}});var v=await PYO.runPythonAsync(PYO.globals.get("__dd")(c.c));if(v!==undefined&&v!==null)w(String(v))}
+else if(c.l==="ts"||c.l==="lua"||c.l==="c"){await runLang(c.l,c.c,w)}
 else{if(/\b(sql|py)\(/.test(c.c))await ensurePy();
 console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};console.error=function(){w([].join.call(arguments," "),1)};
 var v2=/\bawait\b/.test(c.c)?await new AF(c.c)():(0,eval)(c.c);if(v2!==undefined)w(typeof v2==="object"?JSON.stringify(v2,null,1):String(v2))}
 }catch(x){w(String(x.message||x),1)}finally{console.log=oc;console.error=oe}}
 function mv(i,d){var j=i+d;if(j<0||j>=cells.length)return;var t=cells[i];cells[i]=cells[j];cells[j]=t;draw();sync()}
 function draw(){root.innerHTML="";cells.forEach(function(c,i){var d=el("div","cell"),h=el("div","hd"),s=el("select");
-["python","sql","js","html","md"].forEach(function(k){var o=el("option",null,{python:"Python",sql:"SQL",js:"JS",html:"HTML",md:"Text"}[k]);o.value=k;if(k===c.l)o.selected=true;s.appendChild(o)});
+["python","sql","js","ts","lua","c","html","md"].forEach(function(k){var o=el("option",null,{python:"Python",sql:"SQL",js:"JS",ts:"TypeScript",lua:"Lua",c:"C/C++",html:"HTML",md:"Text"}[k]);o.value=k;if(k===c.l)o.selected=true;s.appendChild(o)});
 s.onchange=function(){c.l=s.value;sync()};
 h.appendChild(btn("▶",function(){runCell(i)}));h.appendChild(s);var sp=el("span");sp.style.flex="1";h.appendChild(sp);
 h.appendChild(btn("↑",function(){mv(i,-1)}));h.appendChild(btn("↓",function(){mv(i,1)}));h.appendChild(btn("✕",function(){cells.splice(i,1);draw();sync()}));
@@ -189,9 +190,9 @@ var t=el("textarea");t.value=c.c;t.spellcheck=false;t.setAttribute("autocapitali
 var o=el("div","out");o.id="o"+i;d.appendChild(h);d.appendChild(t);d.appendChild(o);root.appendChild(d);fit(t)})}
 var bar=document.getElementById("bar");
 bar.appendChild(btn("▶ Run all",async function(){for(var i=0;i<cells.length;i++)await runCell(i)}));
-[["python","+ Python"],["sql","+ SQL"],["js","+ JS"],["html","+ HTML"],["md","+ Text"]].forEach(function(a){bar.appendChild(btn(a[1],function(){cells.push({l:a[0],c:""});draw();sync();window.scrollTo(0,document.body.scrollHeight)}))});
+[["python","+ Python"],["sql","+ SQL"],["js","+ JS"],["ts","+ TS"],["lua","+ Lua"],["c","+ C"],["html","+ HTML"],["md","+ Text"]].forEach(function(a){bar.appendChild(btn(a[1],function(){cells.push({l:a[0],c:""});draw();sync();window.scrollTo(0,document.body.scrollHeight)}))});
 cells=parse(RAW);if(!cells.length)cells=[{l:"python",c:""}];draw();`;
-function nbDoc(c){return DK+'<style>'+NBCSS+'</style><div id=bar></div><div id=nb></div><div id=st></div>'+JS(getpyJS())+JS(NBJS.replace('__NB__',()=>J(c)).replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)).replace('__PY__',()=>J(CDN.py)).replace('__MD__',()=>J(CDN.marked)))}
+function nbDoc(c){return DK+'<style>'+NBCSS+'</style><div id=bar></div><div id=nb></div><div id=st></div>'+JS(getpyJS())+JS(LANGJS.replace('__LB__',()=>J(libMap())))+JS(NBJS.replace('__NB__',()=>J(c)).replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)).replace('__PY__',()=>J(CDN.py)).replace('__MD__',()=>J(CDN.marked)))}
 addEventListener('message',e=>{const d=e.data;if(d&&typeof d.nb==='string'&&e.source===$('pf').contentWindow&&ext(S.act)==='nb'){T.value=d.nb;S.files[S.act]=d.nb;upd();persist()}});
 const NBDEMO=String.raw`#%% md
 # Notebook demo
@@ -219,3 +220,40 @@ if(PYL){try{await ljs(PYL+"pyodide.js");p=await loadPyodide({indexURL:PYL});awai
 await ljs(PYU);p=await loadPyodide();await p.loadPackage("sqlite3");return p}`;
 const pyLocal=()=>{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()?location.origin+'/pyodide/':''};
 const getpyJS=()=>GETPY.replace('__L__',()=>J(pyLocal())).replace('__U__',()=>J(CDN.py));
+
+const CDNL={babel:'https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js',fengari:'https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js'},JSCPPURL='';
+if(JSCPPURL)CDNL.jscpp=JSCPPURL;
+const VEND={babel:'babel.min.js',fengari:'fengari-web.js',jscpp:JSCPPURL.split('/').pop()};
+const libMap=()=>{const nat=!!pyLocal(),m={};for(const k in CDNL)m[k]=(nat?[location.origin+'/vendor/'+VEND[k]]:[]).concat([CDNL[k]]);return m};
+const CLOUD={java:'^Java \\(JDK',kt:'^Kotlin \\(2',go:'^Go \\(1\\.2',rs:'^Rust \\(1\\.85',cs:'^C# ',swift:'^Swift',dart:'^Dart',rb:'^Ruby',php:'^PHP \\(8',pl:'^Perl',r:'^R \\(4\\.4',hs:'^Haskell',scala:'^Scala \\(3',sh:'^Bash',bash:'^Bash',groovy:'^Groovy',clj:'^Clojure',ex:'^Elixir',exs:'^Elixir',erl:'^Erlang',ml:'^OCaml',pas:'^Pascal',f90:'^Fortran',d:'^D \\(',lisp:'^Common Lisp',cob:'^COBOL',bas:'^Basic',vb:'^Visual',fs:'^F#',asm:'^Assembly',pro:'^Prolog',c:'^C \\(GCC 14',cpp:'^C\\+\\+ \\(GCC 14',cc:'^C\\+\\+ \\(GCC 14'};
+const HARD={java:91,kt:111,go:107,rs:108,cs:51,swift:83,dart:90};
+const LANGJS=String.raw`var LIBS=__LB__,AF2=Object.getPrototypeOf(async function(){}).constructor,LOADED={},LUAPRE='local js=require("js");print=function(...)local t={}for i=1,select("#",...)do t[#t+1]=tostring((select(i,...)))end js.global.console:log(table.concat(t,"\\t"))end;';
+function lj(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("Could not load "+u+" (internet needed the first time)"))};document.head.appendChild(s)})}
+function loadAny(us){return us.reduce(function(p,u){return p.catch(function(){return lj(u)})},Promise.reject())}
+async function runLang(l,code,w){
+var lb={ts:"babel",lua:"fengari",c:"jscpp"}[l];
+if(!LOADED[lb]){await loadAny(LIBS[lb]);LOADED[lb]=1}
+var oc=console.log,oe=console.error;
+console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};
+console.error=function(){w([].join.call(arguments," "),"#ff7b72")};
+try{
+if(l==="ts"){var js=Babel.transform(code,{presets:["typescript"],filename:"a.ts"}).code;var v=/\bawait\b/.test(js)?await new AF2(js)():(0,eval)(js);if(v!==undefined)w(typeof v==="object"?JSON.stringify(v,null,1):String(v))}
+else if(l==="lua"){fengari.load(LUAPRE+code)()}
+else{var b="";var rc=JSCPP.run(code,"",{stdio:{write:function(s){b+=s}}});w(b+(rc?"\n(exit code "+rc+")":""))}
+}finally{console.log=oc;console.error=oe}}`;
+const CBTN='<p><button onclick="parent.postMessage({cloud:1},\'*\')" style="padding:12px 18px;font-size:16px">Run with full compiler (cloud)</button></p>';
+const langDoc=(l,c)=>DK+'<div id=o style="font:14px monospace;white-space:pre-wrap"></div>'+JS(CONS)+JS(LANGJS.replace('__LB__',()=>J(libMap())))+JS('runLang('+J(l)+','+J(c)+',w).catch(function(x){w(String(x.message||x),"#ff7b72")})')+(l==='c'?CBTN:'');
+const cloudDoc=e=>DK+'<p><b>.'+esc(e)+'</b> files run in the cloud on the free public Judge0 server. This needs internet, and your code is sent there when you tap the button.'+(e==='java'?' Name the class <b>Main</b>.':'')+'</p>'+CBTN.replace('Run with full compiler (cloud)','Run in cloud');
+async function cloudRun(){
+ const n=S.act,e=ext(n),rx=CLOUD[e];if(!rx)return;
+ if(!localStorage.getItem('dccloud')){if(!confirm('Run '+n+' in the cloud?\n\nYour code is sent over the internet to the free public Judge0 server (ce.judge0.com) to be compiled and run. Do not send secrets. Continue?'))return;localStorage.setItem('dccloud','1')}
+ const pf=$('pf'),back='<p><button onclick="parent.postMessage({cloud:1},\'*\')" style="padding:10px 16px">Run again</button></p>';
+ pf.srcdoc=DK+'<p>Running '+esc(n)+' in the cloud...</p>';
+ try{let id=HARD[e];
+  try{const L=await (await fetch('https://ce.judge0.com/languages')).json();L.forEach(x=>{if(new RegExp(rx).test(x.name))id=x.id})}catch(x){}
+  if(!id)throw new Error('This language is not available in the cloud runner');
+  const r=await (await fetch('https://ce.judge0.com/submissions?base64_encoded=false&wait=true',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source_code:S.files[n],language_id:id})})).json();
+  const bad=r.compile_output||r.stderr||r.message;
+  pf.srcdoc=DK+'<p style="color:#8b949e">'+esc((r.status&&r.status.description)||'Done')+(r.time?' · '+esc(r.time)+'s':'')+'</p><pre>'+esc(r.stdout||'(no output)')+'</pre>'+(bad?'<pre style="color:#ff7b72">'+esc(bad)+'</pre>':'')+back}
+ catch(x){pf.srcdoc=DK+'<pre style="color:#ff7b72">'+esc(String(x.message||x))+'</pre>'+back}}
+addEventListener('message',e=>{if(e.data&&e.data.cloud&&e.source===$('pf').contentWindow)cloudRun()});
