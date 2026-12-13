@@ -36,3 +36,11 @@ Menu > **GitHub**: paste a fine-grained personal access token (Contents: read an
 
 ## Notebook cells
 Menu > **Notebook** creates a `.nb` file. Cells are Python, SQL, JS, HTML or Text; Python and SQL share one database and JS cells can call `await sql("...")`. Edit cells in the preview and tap the play button, or **Run all**. The file is plain text with `#%% python` style markers, so it can be committed to GitHub.
+
+## More features
+- **Themes:** Menu > Theme cycles dark, light, AMOLED.
+- **Snippets:** Menu > Snippets inserts ready-made code at the cursor.
+- **Export ZIP:** Menu > Export ZIP bundles every file (name files like `folder/file.js` to make folders).
+- **Publish:** with GitHub connected, Menu > Publish puts the open HTML page (plus the files it uses) on GitHub Pages and gives you a link.
+- **Offline Python:** the Android APK bundles Python and SQLite; the web app downloads them on first use.
+- Privacy policy: https://zxt-dev.github.io/droid-code/privacy.html
