@@ -9,6 +9,7 @@ on:
       - "github.js"
       - "extras.js"
       - "go-engine/main.go"
+      - "android-plugin/**"
 permissions:
   contents: write
 jobs:
@@ -81,9 +82,56 @@ jobs:
           cp node_modules/tau-prolog/modules/lists.js $GITHUB_WORKSPACE/www/vendor/tau-lists.js
       - run: npm install
       - run: npx cap add android
+      - name: Add offline Java runner
+        continue-on-error: true
+        run: |
+          set -e
+          PKG=android/app/src/main/java/dev/zxt/droidcode
+          mkdir -p $PKG android/app/src/main/assets
+          cp android-plugin/JavaBuilder.java android-plugin/JavaRunnerPlugin.java $PKG/
+          cat > $PKG/MainActivity.java <<'EOF'
+          package dev.zxt.droidcode;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(JavaRunnerPlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+          }
+          EOF
+          sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 26/' android/variables.gradle
+          sed -i "s/^dependencies {/dependencies {\n    implementation 'org.eclipse.jdt:ecj:3.38.0'\n    implementation 'com.android.tools:r8:8.5.35'/" android/app/build.gradle
+          sed -i "s/^android {/android {\n    packagingOptions { resources { pickFirsts += ['META-INF\/**'] } }/" android/app/build.gradle
+          J=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
+          rm -rf /tmp/aj && mkdir /tmp/aj && cd /tmp/aj
+          unzip -q "$J" 'java/*' 'javax/*'
+          zip -qr /tmp/jstubs.jar java javax
+          cp /tmp/jstubs.jar "$GITHUB_WORKSPACE/android/app/src/main/assets/jstubs.jar"
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p /tmp/jt/out && cd /tmp/jt
+          curl -fsSL -o ecj.jar https://repo1.maven.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar
+          curl -fsSL -o r8.jar https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.5.35/r8-8.5.35.jar
+          cp "$GITHUB_WORKSPACE/android-plugin/T.java" .
+          (javac -cp ecj.jar:r8.jar -d out "$GITHUB_WORKSPACE/android-plugin/JavaBuilder.java" T.java && java -cp out:ecj.jar:r8.jar T /tmp/jstubs.jar) > /tmp/jt/res.txt 2>&1 || true
+          echo "::notice title=JavaSelfTest::$(tr '\n' ' ' < /tmp/jt/res.txt | cut -c1-1200)"
       - run: npx cap sync android
       - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        id: build1
+        continue-on-error: true
+        run: |
+          cd android && chmod +x gradlew
+          rc=0
+          ./gradlew assembleDebug > /tmp/gradle.log 2>&1 || rc=$?
+          if [ $rc -ne 0 ]; then echo "::error title=JavaBuild::$(grep -E 'error:|What went wrong|Caused by|FAILED' -A2 /tmp/gradle.log | head -24 | tr '\n' ' ' | cut -c1-1400)"; fi
+          exit $rc
+      - name: Fallback build without Java
+        if: steps.build1.outcome == 'failure'
+        run: |
+          rm -rf android
+          npx cap add android
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Name the APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk DroidCode.apk
       - uses: actions/upload-artifact@v4
