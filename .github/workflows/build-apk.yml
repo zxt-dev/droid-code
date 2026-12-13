@@ -67,7 +67,8 @@ jobs:
             go mod tidy
             GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o "$GITHUB_WORKSPACE/www/vendor/yaegi.wasm" .
             cp "$(find "$(go env GOROOT)" -name wasm_exec.js | head -1)" "$GITHUB_WORKSPACE/www/vendor/wasm_exec.js"
-          ) > /tmp/golog 2>&1 || echo "::error title=GoBuild::$(tail -n 14 /tmp/golog | tr '\n' ' ' | cut -c1-1200)"
+          ) > /tmp/golog 2>&1 || true
+          if [ ! -f "$GITHUB_WORKSPACE/www/vendor/yaegi.wasm" ]; then echo "::error title=GoBuild::$(tail -n 14 /tmp/golog | tr '\n' ' ' | cut -c1-1200)"; fi
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
