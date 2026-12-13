@@ -8,8 +8,8 @@ import (
 	"strings"
 	"syscall/js"
 
-	"github.com/traefik/yaegi/v2/interp"
-	"github.com/traefik/yaegi/v2/stdlib"
+	"github.com/traefik/yaegi/interp"
+	"github.com/traefik/yaegi/stdlib"
 )
 
 func run(code string) (o, e string) {
