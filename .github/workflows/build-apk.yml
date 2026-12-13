@@ -8,6 +8,7 @@ on:
       - "preview.js"
       - "github.js"
       - "extras.js"
+      - "go-engine/main.go"
 permissions:
   contents: write
 jobs:
@@ -48,6 +49,21 @@ jobs:
           npx browserify node_modules/JSCPP/lib/commonjs.js --standalone JSCPP -o $GITHUB_WORKSPACE/www/vendor/JSCPP.js
           cp node_modules/@ruby/3.3-wasm-wasi/dist/browser.umd.js $GITHUB_WORKSPACE/www/vendor/ruby-browser.umd.js
           cp "node_modules/@ruby/3.3-wasm-wasi/dist/ruby+stdlib.wasm" $GITHUB_WORKSPACE/www/vendor/ruby.wasm
+      - uses: actions/setup-go@v5
+        continue-on-error: true
+        with:
+          go-version: '1.26'
+      - name: Build offline Go engine
+        continue-on-error: true
+        run: |
+          mkdir -p www/vendor /tmp/gowasm
+          cp go-engine/main.go /tmp/gowasm/main.go
+          cd /tmp/gowasm
+          go mod init gowasm
+          go get github.com/traefik/yaegi/v2@v2.0.1
+          go mod tidy
+          GOOS=js GOARCH=wasm go build -ldflags="-s -w" -o "$GITHUB_WORKSPACE/www/vendor/yaegi.wasm" .
+          cp "$(find "$(go env GOROOT)" -name wasm_exec.js | head -1)" "$GITHUB_WORKSPACE/www/vendor/wasm_exec.js"
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
