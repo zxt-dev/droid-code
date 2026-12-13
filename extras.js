@@ -60,3 +60,5 @@ if(SUPPORT_URL)add('♥ Support',()=>(window.GH?GH.openUrl:u=>window.open(u,'_bl
 })();
 
 setTimeout(()=>{Object.assign(L,{lua:'lua',pl:'py',r:'py',scala:'js',groovy:'js',cc:'js',hpp:'js',ex:'py',exs:'py',hs:'sql'});KW.lua=new Set('and break do else elseif end false for function goto if in local nil not or repeat return then true until while'.split(' '));RE.lua=mk(CM.sql)},0);
+
+setTimeout(()=>{CM.lisp=/;[^\n]*/;RE.lisp=mk(CM.lisp);KW.lisp=new Set('define lambda if cond else let let* letrec begin set! quote and or not display newline'.split(' '));CM.pl=/%[^\n]*/;RE.pl=mk(CM.pl);KW.pl=new Set('is mod rem not'.split(' '));Object.assign(L,{scm:'lisp',ss:'lisp',scheme:'lisp',pro:'pl',prolog:'pl',pl:'pl'})},0);
