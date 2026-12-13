@@ -38,6 +38,16 @@ jobs:
           mkdir -p www/vendor && cd www/vendor
           curl -fsSL -o babel.min.js https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js
           curl -fsSL -o fengari-web.js https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js
+      - name: Build offline C/C++ and Ruby engines
+        continue-on-error: true
+        run: |
+          mkdir -p www/vendor /tmp/eng
+          cd /tmp/eng
+          npm init -y >/dev/null
+          npm i JSCPP@2.0.9 browserify @ruby/3.3-wasm-wasi@2.10.1 >/dev/null
+          npx browserify node_modules/JSCPP/lib/commonjs.js --standalone JSCPP -o $GITHUB_WORKSPACE/www/vendor/JSCPP.js
+          cp node_modules/@ruby/3.3-wasm-wasi/dist/browser.umd.js $GITHUB_WORKSPACE/www/vendor/ruby-browser.umd.js
+          cp "node_modules/@ruby/3.3-wasm-wasi/dist/ruby+stdlib.wasm" $GITHUB_WORKSPACE/www/vendor/ruby.wasm
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
