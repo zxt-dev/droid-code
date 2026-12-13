@@ -33,6 +33,11 @@ jobs:
           for f in pyodide.js pyodide.asm.js pyodide.asm.wasm python_stdlib.zip pyodide-lock.json; do curl -fsSL -O $B/$f; done
           F=$(python3 -c "import json;print(json.load(open('pyodide-lock.json'))['packages']['sqlite3']['file_name'])")
           curl -fsSL -O $B/$F
+      - name: Bundle offline language libraries
+        run: |
+          mkdir -p www/vendor && cd www/vendor
+          curl -fsSL -o babel.min.js https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.4/babel.min.js
+          curl -fsSL -o fengari-web.js https://cdn.jsdelivr.net/npm/fengari-web@0.1.4/dist/fengari-web.js
       - run: npm install
       - run: npx cap add android
       - run: npx cap sync android
