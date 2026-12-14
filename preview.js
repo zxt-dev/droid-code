@@ -303,3 +303,5 @@ async function javaRun(){const pf=$('pf'),n=S.act;
   pf.srcdoc=DK+(r.err?'<pre style="color:#ff7b72">'+esc(r.err)+'</pre>':'')+'<pre>'+esc(r.out||(r.err?'':'(no output)'))+'</pre>'+JBTN('Run again')}
  catch(x){pf.srcdoc=DK+'<pre style="color:#ff7b72">'+esc(String(x.message||x))+'</pre><p>If this says the plugin is missing, use the cloud instead.</p>'+CBTN.replace('Run with full compiler (cloud)','Run in cloud')}}
 addEventListener('message',e=>{if(e.data&&e.data.java&&e.source===$('pf').contentWindow)javaRun()});
+
+Object.assign(CLOUD,{kts:'^Kotlin \\(2',gvy:'^Groovy',f95:'^Fortran',for:'^Fortran',oct:'^Octave',fsx:'^F#',lsp:'^Common Lisp',m:'^Objective-C',mm:'^Objective-C',pm:'^Perl',exs:'^Elixir'});
