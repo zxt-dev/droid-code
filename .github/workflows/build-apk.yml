@@ -113,7 +113,7 @@ jobs:
           curl -fsSL -o ecj.jar https://repo1.maven.org/maven2/org/eclipse/jdt/ecj/3.38.0/ecj-3.38.0.jar
           curl -fsSL -o r8.jar https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.5.35/r8-8.5.35.jar
           cp "$GITHUB_WORKSPACE/android-plugin/T.java" .
-          (javac -cp ecj.jar:r8.jar -d out "$GITHUB_WORKSPACE/android-plugin/JavaBuilder.java" T.java && java -cp out:ecj.jar:r8.jar T /tmp/jstubs.jar) > /tmp/jt/res.txt 2>&1 || true
+          (javac -cp ecj.jar:r8.jar -d out "$GITHUB_WORKSPACE/android-plugin/JavaBuilder.java" T.java && java -cp out:ecj.jar:r8.jar T /tmp/jstubs.jar && echo RUN: && java -cp /tmp/jt/w1/cls Main) > /tmp/jt/res.txt 2>&1 || true
           echo "::notice title=JavaSelfTest::$(tr '\n' ' ' < /tmp/jt/res.txt | cut -c1-1200)"
       - run: npx cap sync android
       - name: Build debug APK
