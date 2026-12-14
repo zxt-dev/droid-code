@@ -107,6 +107,9 @@ jobs:
           rm -rf /tmp/aj && mkdir /tmp/aj && cd /tmp/aj
           unzip -q "$J" 'java/*' 'javax/*'
           zip -qr /tmp/jstubs.jar java javax
+          mkdir -p /tmp/jx
+          "$JAVA_HOME/bin/jimage" extract --dir /tmp/jx --include 'regex:/java\.base/java/lang/invoke/(LambdaMetafactory|StringConcatFactory|StringConcatException|LambdaConversionException|SerializedLambda)\.class' "$JAVA_HOME/lib/modules"
+          (cd /tmp/jx/java.base && zip -qr /tmp/jstubs.jar java)
           cp /tmp/jstubs.jar "$GITHUB_WORKSPACE/android/app/src/main/assets/jstubs.jar"
           cd "$GITHUB_WORKSPACE"
           mkdir -p /tmp/jt/out && cd /tmp/jt
