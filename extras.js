@@ -62,3 +62,169 @@ if(SUPPORT_URL)add('♥ Support',()=>(window.GH?GH.openUrl:u=>window.open(u,'_bl
 setTimeout(()=>{Object.assign(L,{lua:'lua',pl:'py',r:'py',scala:'js',groovy:'js',cc:'js',hpp:'js',ex:'py',exs:'py',hs:'sql'});KW.lua=new Set('and break do else elseif end false for function goto if in local nil not or repeat return then true until while'.split(' '));RE.lua=mk(CM.sql)},0);
 
 setTimeout(()=>{CM.lisp=/;[^\n]*/;RE.lisp=mk(CM.lisp);KW.lisp=new Set('define lambda if cond else let let* letrec begin set! quote and or not display newline'.split(' '));CM.pl=/%[^\n]*/;RE.pl=mk(CM.pl);KW.pl=new Set('is mod rem not'.split(' '));Object.assign(L,{scm:'lisp',ss:'lisp',scheme:'lisp',pro:'pl',prolog:'pl',pl:'pl'})},0);
+
+(function(){
+const native=()=>{const C=window.Capacitor;return !!(C&&C.isNativePlatform&&C.isNativePlatform())};
+const LG=[
+['Python','py','dev',String.raw`print("Hello from Python")
+for i in range(3):
+    print(i)
+`],
+['JavaScript','js','dev',String.raw`console.log("Hello from JavaScript");
+for (let i = 0; i < 3; i++) console.log(i);
+`],
+['TypeScript','ts','dev',String.raw`const greet = (n: string): string => "Hello, " + n;
+console.log(greet("TypeScript"));
+`],
+['SQL','sql','dev',String.raw`CREATE TABLE t(n INT);
+INSERT INTO t VALUES (1),(2),(3);
+SELECT sum(n) AS total FROM t;
+`],
+['Lua','lua','dev',String.raw`print("Hello from Lua")
+for i = 1, 3 do print(i) end
+`],
+['Ruby','rb','dev',String.raw`puts "Hello from Ruby"
+3.times { |i| puts i }
+`],
+['Scheme','scm','dev',String.raw`(display "Hello from Scheme")
+(newline)
+(display (* 6 7))
+`],
+['Prolog','pro','dev',String.raw`parent(tom, bob).
+parent(bob, ann).
+grand(X, Z) :- parent(X, Y), parent(Y, Z).
+?- grand(tom, W).
+`],
+['C++','cpp','app',String.raw`#include <iostream>
+using namespace std;
+int main() {
+    for (int i = 1; i <= 3; i++) cout << "C++ says " << i << endl;
+    return 0;
+}
+`],
+['C','c','app',String.raw`#include <stdio.h>
+int main() {
+    printf("Hello from C\n");
+    return 0;
+}
+`],
+['Go','go','app',String.raw`package main
+
+import "fmt"
+
+func main() {
+	for i := 1; i <= 3; i++ {
+		fmt.Println("Go says", i)
+	}
+}
+`],
+['Java','java','app',String.raw`public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello from Java");
+        for (int i = 1; i <= 3; i++) System.out.println(i);
+    }
+}
+`],
+['Kotlin','kt','cloud',String.raw`fun main() {
+    println("Hello from Kotlin")
+    for (i in 1..3) println(i)
+}
+`],
+['Rust','rs','cloud',String.raw`fn main() {
+    println!("Hello from Rust");
+    for i in 1..=3 {
+        println!("{}", i);
+    }
+}
+`],
+['Swift','swift','cloud',String.raw`print("Hello from Swift")
+for i in 1...3 { print(i) }
+`],
+['C#','cs','cloud',String.raw`using System;
+class Program {
+    static void Main() {
+        Console.WriteLine("Hello from C#");
+    }
+}
+`],
+['PHP','php','cloud',String.raw`<?php
+echo "Hello from PHP\n";
+for ($i = 1; $i <= 3; $i++) { echo $i . "\n"; }
+`],
+['Dart','dart','cloud',String.raw`void main() {
+  print('Hello from Dart');
+}
+`],
+['R','r','cloud',String.raw`cat("Hello from R\n")
+for (i in 1:3) print(i)
+`],
+['Perl','pl','cloud',String.raw`print "Hello from Perl\n";
+for my $i (1..3) { print "$i\n"; }
+`],
+['Haskell','hs','cloud',String.raw`main :: IO ()
+main = do
+  putStrLn "Hello from Haskell"
+  mapM_ print [1..3]
+`],
+['Scala','scala','cloud',String.raw`object Main extends App {
+  println("Hello from Scala")
+}
+`],
+['Bash','sh','cloud',String.raw`echo "Hello from Bash"
+for i in 1 2 3; do echo $i; done
+`],
+['Groovy','groovy','cloud',String.raw`println "Hello from Groovy"
+`],
+['Clojure','clj','cloud',String.raw`(println "Hello from Clojure")
+(println (map inc [1 2 3]))
+`],
+['Elixir','ex','cloud',String.raw`IO.puts("Hello from Elixir")
+Enum.each(1..3, fn i -> IO.puts(i) end)
+`],
+['Erlang','erl','cloud',String.raw`main(_) ->
+    io:format("Hello from Erlang~n").
+`],
+['OCaml','ml','cloud',String.raw`let () = print_endline "Hello from OCaml"
+`],
+['F#','fs','cloud',String.raw`printfn "Hello from F#"
+`],
+['Visual Basic','vb','cloud',String.raw`Module Program
+    Sub Main()
+        System.Console.WriteLine("Hello from VB.NET")
+    End Sub
+End Module
+`],
+['Pascal','pas','cloud',String.raw`program Hello;
+begin
+  writeln('Hello from Pascal');
+end.
+`],
+['Fortran','f90','cloud',String.raw`program hello
+  print *, "Hello from Fortran"
+end program hello
+`],
+['COBOL','cob','cloud',String.raw`IDENTIFICATION DIVISION.
+PROGRAM-ID. HELLO.
+PROCEDURE DIVISION.
+    DISPLAY "Hello from COBOL".
+    STOP RUN.
+`],
+['D','d','cloud',String.raw`import std.stdio;
+void main() {
+    writeln("Hello from D");
+}
+`],
+['Common Lisp','lisp','cloud',String.raw`(format t "Hello from Lisp~%")
+`],
+['Octave','oct','cloud',String.raw`disp("Hello from Octave")
+x = 1:3
+`],
+['BASIC','bas','cloud',String.raw`print "Hello from BASIC"
+`]
+];
+const where=w=>w==='dev'?'● on device':w==='app'?(native()?'● on device':'☁ cloud (on device in the Android app)'):'☁ cloud';
+const ov=document.createElement('div');ov.className='ov';ov.hidden=true;ov.innerHTML='<div class="pane"></div>';document.body.appendChild(ov);
+function draw(){ov.firstChild.innerHTML='<b>Pick a language</b><div style="color:var(--m);font-size:13px">Creates a starter file. On-device languages run right here; cloud ones need internet and ask before sending your code.</div>'+LG.map((l,i)=>'<button data-i="'+i+'" style="text-align:left">'+esc(l[0])+' <small style="color:var(--m)">'+where(l[2])+'</small></button>').join('')}
+ov.onclick=e=>{if(e.target===ov)return hide();const b=e.target.closest('button');if(!b)return;const l=LG[+b.dataset.i];hide();setTimeout(()=>{newFile(l[1]==='java'?'Main.java':'hello.'+l[1],l[3]);if(!S.mode)setMode(1)},150)};
+const row=document.querySelector('#sheet .row'),btn=document.createElement('button');btn.textContent='Languages';btn.onclick=()=>{draw();show(ov)};row.appendChild(btn);
+})();
