@@ -52,3 +52,6 @@ Menu > **Notebook** creates a `.nb` file. Cells are Python, SQL, JS, HTML or Tex
 
 ## More offline languages
 Go (Yaegi), Ruby, C/C++ (subset), Scheme (BiwaScheme) and Prolog (Tau Prolog) run offline in the Android app. For Prolog, add queries as lines starting with `?-`, or define `main`. Notebook cells support Go, Ruby, Scheme and Prolog too.
+
+## Every language
+Menu > **Languages** lists every supported language with a starter file. On device (offline): Python, JavaScript, TypeScript, SQL, Lua, Ruby, Scheme, Prolog and, in the Android app, C/C++, Go and Java. Cloud (internet, asks before sending code): Kotlin, Rust, Swift, C#, PHP, Dart, R, Perl, Haskell, Scala, Bash, Groovy, Clojure, Elixir, Erlang, OCaml, F#, VB.NET, Pascal, Fortran, COBOL, D, Lisp, Octave, BASIC and more.
