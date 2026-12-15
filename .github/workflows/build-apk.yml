@@ -90,6 +90,14 @@ jobs:
           npm init -y >/dev/null
           npm i @php-wasm/web-8-3@3.1.68 >/dev/null
           cp node_modules/@php-wasm/web-8-3/asyncify/8_3_37/php_8_3.wasm $GITHUB_WORKSPACE/www/vendor/php_8_3.wasm
+      - name: Bundle offline Clojure
+        continue-on-error: true
+        run: |
+          mkdir -p www/vendor /tmp/cljw
+          cd /tmp/cljw
+          npm init -y >/dev/null
+          npm i scittle@0.8.34 >/dev/null
+          cp node_modules/scittle/dist/scittle.js $GITHUB_WORKSPACE/www/vendor/scittle.js
       - run: npm install
       - run: npx cap add android
       - name: Add offline Java runner
