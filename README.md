@@ -58,3 +58,6 @@ Menu > **Languages** lists every supported language with a starter file. On devi
 
 ## PHP
 PHP 8.3 now runs on device (WebAssembly build from WordPress Playground). On the Android app it is fully offline; on the website the engine file downloads on first use.
+
+## Clojure
+Clojure (Scittle interpreter) runs on device: `.clj`, `.cljs` files and notebook cells. Bundled offline in the Android app.
