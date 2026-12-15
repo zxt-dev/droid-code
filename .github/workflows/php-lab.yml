@@ -1,0 +1,28 @@
+name: PHP lab
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "php-lab/**"
+      - ".github/workflows/php-lab.yml"
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build and test PHP engine
+        run: |
+          mkdir -p /tmp/p && cd /tmp/p
+          npm init -y >/dev/null
+          (npm i @php-wasm/universal@3.1.68 @php-wasm/web-8-3@3.1.68 esbuild > /tmp/npm.log 2>&1) || { echo "::error title=PHPLab::npm failed $(tail -4 /tmp/npm.log | tr '\n' ' ')"; exit 0; }
+          cp "$GITHUB_WORKSPACE/php-lab/entry.js" .
+          (npx esbuild entry.js --bundle --format=iife --platform=browser --define:import.meta.url='"file:///php/"' --outfile=php-bundle.js > /tmp/build.log 2>&1) || { echo "::error title=PHPLab::bundle failed $(tail -8 /tmp/build.log | tr '\n' ' ' | cut -c1-900)"; exit 0; }
+          cp node_modules/@php-wasm/web-8-3/asyncify/8_3_37/php_8_3.wasm .
+          ls -la php-bundle.js php_8_3.wasm > /tmp/res.txt
+          (python3 -m http.server 8099 > /dev/null 2>&1 &)
+          sleep 1
+          node "$GITHUB_WORKSPACE/php-lab/test.js" >> /tmp/res.txt 2>&1 || true
+          echo "::notice title=PHPLab::$(tr '\n' ' ' < /tmp/res.txt | cut -c1-1500)"
