@@ -1,0 +1,24 @@
+name: Clojure lab
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "clj-lab/**"
+      - ".github/workflows/clj-lab.yml"
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Test Scittle in a browser-like window
+        run: |
+          mkdir -p /tmp/c && cd /tmp/c
+          npm init -y >/dev/null
+          (npm i scittle jsdom > /tmp/npm.log 2>&1) || { echo "::error title=CljLab::npm failed $(tail -4 /tmp/npm.log | tr '\n' ' ')"; exit 0; }
+          echo "scittle version: $(node -p "require('/tmp/c/node_modules/scittle/package.json').version")" > /tmp/res.txt
+          ls -la node_modules/scittle/dist >> /tmp/res.txt
+          node "$GITHUB_WORKSPACE/clj-lab/test.js" >> /tmp/res.txt 2>&1 || true
+          echo "::notice title=CljLab::$(tr '\n' ' ' < /tmp/res.txt | cut -c1-1800)"
