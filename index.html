@@ -170,4 +170,5 @@ setFs(0);openFile(S.act);
 const q0=new URLSearchParams(location.search),shr=q0.get('text')||q0.get('url');
 if(shr){newFile('shared.txt',(q0.get('title')?q0.get('title')+'\n':'')+shr);history.replaceState(null,'',location.pathname)}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script></body></html>
+</script>
+<script src="gateway.js"></script></body></html>

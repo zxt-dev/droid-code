@@ -37,6 +37,9 @@ Menu > **GitHub**: paste a fine-grained personal access token (Contents: read an
 ## Notebook cells
 Menu > **Notebook** creates a `.nb` file. Cells are Python, SQL, JS, HTML or Text; Python and SQL share one database and JS cells can call `await sql("...")`. Edit cells in the preview and tap the play button, or **Run all**. The file is plain text with `#%% python` style markers, so it can be committed to GitHub.
 
+## Gateway (open from another app)
+When another app such as Forge Engine opens Droid Code in a new window and sends files, a prompt asks you to allow them. The files appear in a folder and the preview opens full screen, for example a game, its scripts, scene data and 3D models. Droid Code only listens to the window that opened it. See `gateway.js`.
+
 ## More features
 - **Themes:** Menu > Theme cycles dark, light, AMOLED.
 - **Snippets:** Menu > Snippets inserts ready-made code at the cursor.
