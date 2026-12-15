@@ -82,7 +82,7 @@ function build(n,e,c){const B=BIN[n];
  if(e==='csv'||e==='tsv')return csv(c,e==='csv'?',':'\t');
  if(e==='mmd'||e==='mermaid')return DK+'<pre class=mermaid>'+esc(c)+'</pre>'+SC(CDN.mermaid)+JS('mermaid.initialize({startOnLoad:true,theme:"dark"})');
  if(e==='xml'&&/xmlns:android|<(Linear|Frame|Relative|Constraint)Layout/.test(c))return droid(c);
- if(e==='ts')return langDoc('ts',c);if(e==='lua')return langDoc('lua',c);if(pyLocal()&&/^(c|cpp|cc|h)$/.test(e))return langDoc('c',c);if(e==='java'&&nativeJava())return javaDoc();if(e==='rb')return langDoc('rb',c);if(e==='php')return langDoc('php',c);if(e==='scm'||e==='ss'||e==='scheme')return langDoc('scm',c);if(e==='pro'||e==='prolog'||(e==='pl'&&(/:-|\?-/.test(c)||(!/;\s*$/m.test(c)&&/\)\s*\.\s*$/m.test(c)))))return langDoc('pl',c);if(e==='go'&&pyLocal())return langDoc('go',c);if(CLOUD[e])return cloudDoc(e);if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
+ if(e==='ts')return langDoc('ts',c);if(e==='lua')return langDoc('lua',c);if(pyLocal()&&/^(c|cpp|cc|h)$/.test(e))return langDoc('c',c);if(e==='java'&&nativeJava())return javaDoc();if(e==='rb')return langDoc('rb',c);if(e==='php')return langDoc('php',c);if(e==='clj'||e==='cljs'||e==='cljc')return langDoc('clj',c);if(e==='scm'||e==='ss'||e==='scheme')return langDoc('scm',c);if(e==='pro'||e==='prolog'||(e==='pl'&&(/:-|\?-/.test(c)||(!/;\s*$/m.test(c)&&/\)\s*\.\s*$/m.test(c)))))return langDoc('pl',c);if(e==='go'&&pyLocal())return langDoc('go',c);if(CLOUD[e])return cloudDoc(e);if(/^(kt|java|dart|swift)$/.test(e))return DK+'<p>Native '+e+' code needs an Android emulator, so it cannot run in a browser. For a visual preview, put the screen in an Android XML layout (.xml) or use a web or React version. Java source cannot run here, but JavaScript can.</p>';
  return DK+'<p style="color:#8b949e">No visual preview for .'+esc(e)+' files. Supported: html (can embed Python and SQL), jsx, js, css, py, sql, md, svg, json, csv, mermaid, Android XML layouts, obj/stl/glb/gltf, images.</p>'}
 const MN=['Code only','Split view','Preview only'],MI=['⌨','◫','👁'];
 function setMode(m){S.mode=m;document.body.className='m'+m;$('pv').hidden=!m;$('ed').style.display=m===2?'none':'';$('bR').textContent=MI[m];persist();if(m)pvNow()}
@@ -157,7 +157,7 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function btn(t,f){var b=el("button",null,t);b.onclick=f;return b}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 function setSt(t){stt.textContent=t;stt.style.display=t?"block":"none"}
-function norm(s){s=(s||"").toLowerCase();return{py:"python",python:"python",sql:"sql",js:"js",javascript:"js",html:"html",md:"md",markdown:"md",text:"md",ts:"ts",typescript:"ts",lua:"lua",c:"c",cpp:"c",go:"go",ruby:"rb",rb:"rb",scheme:"scm",scm:"scm",prolog:"pl",pl:"pl",php:"php"}[s]||"python"}
+function norm(s){s=(s||"").toLowerCase();return{py:"python",python:"python",sql:"sql",js:"js",javascript:"js",html:"html",md:"md",markdown:"md",text:"md",ts:"ts",typescript:"ts",lua:"lua",c:"c",cpp:"c",go:"go",ruby:"rb",rb:"rb",scheme:"scm",scm:"scm",prolog:"pl",pl:"pl",php:"php",clj:"clj",clojure:"clj"}[s]||"python"}
 function parse(t){var o=[],cur=null;t.split("\n").forEach(function(l){var m=/^#%%\s*(\w*)/.exec(l);if(m){cur={l:norm(m[1]),c:[]};o.push(cur)}else{if(!cur){if(!l.trim())return;cur={l:"python",c:[]};o.push(cur)}cur.c.push(l)}});return o.map(function(x){return{l:x.l,c:x.c.join("\n").replace(/\n+$/,"")}})}
 function ser(){return cells.map(function(c){return "#%% "+c.l+"\n"+c.c}).join("\n")+"\n"}
 function sync(){clearTimeout(tm);tm=setTimeout(function(){parent.postMessage({nb:ser()},"*")},300)}
@@ -175,14 +175,14 @@ if(c.l==="md"){if(!window.marked)await loadJs(MDURL);od.innerHTML=marked.parse(c
 else if(c.l==="html"){od.appendChild(document.createRange().createContextualFragment(c.c))}
 else if(c.l==="sql"){await ensurePy();var r=JSON.parse(PYO.globals.get("__sql")(c.c));od.innerHTML=r.map(tbl).join("")||"<i>OK</i>"}
 else if(c.l==="python"){await ensurePy();PYO.setStdout({batched:function(s){w(s)}});PYO.setStderr({batched:function(s){w(s,1)}});var v=await PYO.runPythonAsync(PYO.globals.get("__dd")(c.c));if(v!==undefined&&v!==null)w(String(v))}
-else if(["ts","lua","c","go","rb","scm","pl","php"].indexOf(c.l)>=0){await runLang(c.l,c.c,w)}
+else if(["ts","lua","c","go","rb","scm","pl","php","clj"].indexOf(c.l)>=0){await runLang(c.l,c.c,w)}
 else{if(/\b(sql|py)\(/.test(c.c))await ensurePy();
 console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};console.error=function(){w([].join.call(arguments," "),1)};
 var v2=/\bawait\b/.test(c.c)?await new AF(c.c)():(0,eval)(c.c);if(v2!==undefined)w(typeof v2==="object"?JSON.stringify(v2,null,1):String(v2))}
 }catch(x){w(String(x.message||x),1)}finally{console.log=oc;console.error=oe}}
 function mv(i,d){var j=i+d;if(j<0||j>=cells.length)return;var t=cells[i];cells[i]=cells[j];cells[j]=t;draw();sync()}
 function draw(){root.innerHTML="";cells.forEach(function(c,i){var d=el("div","cell"),h=el("div","hd"),s=el("select");
-["python","sql","js","ts","lua","c","go","rb","scm","pl","php","html","md"].forEach(function(k){var o=el("option",null,{python:"Python",sql:"SQL",js:"JS",ts:"TypeScript",lua:"Lua",c:"C/C++",go:"Go",rb:"Ruby",scm:"Scheme",pl:"Prolog",php:"PHP",html:"HTML",md:"Text"}[k]);o.value=k;if(k===c.l)o.selected=true;s.appendChild(o)});
+["python","sql","js","ts","lua","c","go","rb","scm","pl","php","clj","html","md"].forEach(function(k){var o=el("option",null,{python:"Python",sql:"SQL",js:"JS",ts:"TypeScript",lua:"Lua",c:"C/C++",go:"Go",rb:"Ruby",scm:"Scheme",pl:"Prolog",php:"PHP",clj:"Clojure",html:"HTML",md:"Text"}[k]);o.value=k;if(k===c.l)o.selected=true;s.appendChild(o)});
 s.onchange=function(){c.l=s.value;sync()};
 h.appendChild(btn("▶",function(){runCell(i)}));h.appendChild(s);var sp=el("span");sp.style.flex="1";h.appendChild(sp);
 h.appendChild(btn("↑",function(){mv(i,-1)}));h.appendChild(btn("↓",function(){mv(i,1)}));h.appendChild(btn("✕",function(){cells.splice(i,1);draw();sync()}));
@@ -190,7 +190,7 @@ var t=el("textarea");t.value=c.c;t.spellcheck=false;t.setAttribute("autocapitali
 var o=el("div","out");o.id="o"+i;d.appendChild(h);d.appendChild(t);d.appendChild(o);root.appendChild(d);fit(t)})}
 var bar=document.getElementById("bar");
 bar.appendChild(btn("▶ Run all",async function(){for(var i=0;i<cells.length;i++)await runCell(i)}));
-[["python","+ Python"],["sql","+ SQL"],["js","+ JS"],["ts","+ TS"],["lua","+ Lua"],["c","+ C"],["go","+ Go"],["rb","+ Ruby"],["scm","+ Scheme"],["pl","+ Prolog"],["php","+ PHP"],["html","+ HTML"],["md","+ Text"]].forEach(function(a){bar.appendChild(btn(a[1],function(){cells.push({l:a[0],c:""});draw();sync();window.scrollTo(0,document.body.scrollHeight)}))});
+[["python","+ Python"],["sql","+ SQL"],["js","+ JS"],["ts","+ TS"],["lua","+ Lua"],["c","+ C"],["go","+ Go"],["rb","+ Ruby"],["scm","+ Scheme"],["pl","+ Prolog"],["php","+ PHP"],["clj","+ Clojure"],["html","+ HTML"],["md","+ Text"]].forEach(function(a){bar.appendChild(btn(a[1],function(){cells.push({l:a[0],c:""});draw();sync();window.scrollTo(0,document.body.scrollHeight)}))});
 cells=parse(RAW);if(!cells.length)cells=[{l:"python",c:""}];draw();`;
 function nbDoc(c){return DK+'<style>'+NBCSS+'</style><div id=bar></div><div id=nb></div><div id=st></div>'+shimJS()+JS(getpyJS())+JS(LANGJS.replace('__LB__',()=>J(libMap())))+JS(NBJS.replace('__NB__',()=>J(c)).replace('__F__',()=>J(txtFiles())).replace('__S__',()=>J(SETUP)).replace('__PY__',()=>J(CDN.py)).replace('__MD__',()=>J(CDN.marked)))}
 addEventListener('message',e=>{const d=e.data;if(d&&typeof d.nb==='string'&&e.source===$('pf').contentWindow&&ext(S.act)==='nb'){T.value=d.nb;S.files[S.act]=d.nb;upd();persist()}});
@@ -227,14 +227,14 @@ const VEND={babel:'babel.min.js',fengari:'fengari-web.js',jscpp:JSCPPURL.split('
 const libMap=()=>{const nat=!!pyLocal(),o=location.origin+'/vendor/',m={};for(const k in CDNL)m[k]=(nat?[o+VEND[k]]:[]).concat([CDNL[k]]);
  if(nat){m.jscpp=[o+'JSCPP.js'];m.wasmexec=[o+'wasm_exec.js'];m.yaegi=[o+'yaegi.wasm']}
  const RB='https://cdn.jsdelivr.net/npm/@ruby/3.3-wasm-wasi@2.10.1/dist/';
- m.ruby=(nat?[o+'ruby-browser.umd.js']:[]).concat([RB+'browser.umd.js']);m.rubywasm=(nat?[o+'ruby.wasm']:[]).concat([RB+'ruby+stdlib.wasm']);const TP='https://cdn.jsdelivr.net/npm/tau-prolog@0.3.4/modules/';m.tau=(nat?[o+'tau-core.js']:[]).concat([TP+'core.js']);m.taulists=(nat?[o+'tau-lists.js']:[]).concat([TP+'lists.js']);m.biwa=(nat?[o+'biwascheme-min.js']:[]).concat(['https://cdn.jsdelivr.net/npm/biwascheme@0.8.3/release/biwascheme-min.js']);m.phpbundle=[new URL('php-bundle.js',location.href).href];m.phpwasm=(nat?[o+'php_8_3.wasm']:[]).concat(['https://cdn.jsdelivr.net/npm/@php-wasm/web-8-3@3.1.68/asyncify/8_3_37/php_8_3.wasm']);return m};
+ m.ruby=(nat?[o+'ruby-browser.umd.js']:[]).concat([RB+'browser.umd.js']);m.rubywasm=(nat?[o+'ruby.wasm']:[]).concat([RB+'ruby+stdlib.wasm']);const TP='https://cdn.jsdelivr.net/npm/tau-prolog@0.3.4/modules/';m.tau=(nat?[o+'tau-core.js']:[]).concat([TP+'core.js']);m.taulists=(nat?[o+'tau-lists.js']:[]).concat([TP+'lists.js']);m.biwa=(nat?[o+'biwascheme-min.js']:[]).concat(['https://cdn.jsdelivr.net/npm/biwascheme@0.8.3/release/biwascheme-min.js']);m.phpbundle=[new URL('php-bundle.js',location.href).href];m.phpwasm=(nat?[o+'php_8_3.wasm']:[]).concat(['https://cdn.jsdelivr.net/npm/@php-wasm/web-8-3@3.1.68/asyncify/8_3_37/php_8_3.wasm']);m.scittle=(nat?[o+'scittle.js']:[]).concat(['https://cdn.jsdelivr.net/npm/scittle@0.8.34/dist/scittle.js']);return m};
 const CLOUD={java:'^Java \\(JDK',kt:'^Kotlin \\(2',go:'^Go \\(1\\.2',rs:'^Rust \\(1\\.85',cs:'^C# ',swift:'^Swift',dart:'^Dart',rb:'^Ruby',php:'^PHP \\(8',pl:'^Perl',r:'^R \\(4\\.4',hs:'^Haskell',scala:'^Scala \\(3',sh:'^Bash',bash:'^Bash',groovy:'^Groovy',clj:'^Clojure',ex:'^Elixir',exs:'^Elixir',erl:'^Erlang',ml:'^OCaml',pas:'^Pascal',f90:'^Fortran',d:'^D \\(',lisp:'^Common Lisp',cob:'^COBOL',bas:'^Basic',vb:'^Visual',fs:'^F#',asm:'^Assembly',pro:'^Prolog',c:'^C \\(GCC 14',cpp:'^C\\+\\+ \\(GCC 14',cc:'^C\\+\\+ \\(GCC 14'};
 const HARD={java:91,kt:111,go:107,rs:108,cs:51,swift:83,dart:90};
 const LANGJS=String.raw`var LIBS=__LB__,AF2=Object.getPrototypeOf(async function(){}).constructor,LOADED={},LUAPRE='local js=require("js");print=function(...)local t={}for i=1,select("#",...)do t[#t+1]=tostring((select(i,...)))end js.global.console:log(table.concat(t,"\\t"))end;';
 function lj(u){return new Promise(function(ok,no){var s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=function(){no(new Error("Could not load "+u+" (internet needed the first time)"))};document.head.appendChild(s)})}
 function loadAny(us){return us.reduce(function(p,u){return p.catch(function(){return lj(u)})},Promise.reject())}
 async function runLang(l,code,w){
-var lb={ts:"babel",lua:"fengari",c:"jscpp",rb:"ruby",go:"wasmexec",pl:"tau",scm:"biwa",php:"phpbundle"}[l];
+var lb={ts:"babel",lua:"fengari",c:"jscpp",rb:"ruby",go:"wasmexec",pl:"tau",scm:"biwa",php:"phpbundle",clj:"scittle"}[l];
 if(!LIBS[lb])throw new Error("This language runs offline only in the Android app. On the website, save it as a file with the right ending and use Run in cloud.");if(!LOADED[lb]){await loadAny(LIBS[lb]);if(lb==="tau")await loadAny(LIBS.taulists);LOADED[lb]=1}
 var oc=console.log,oe=console.error;
 console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};
@@ -242,6 +242,7 @@ console.error=function(){w([].join.call(arguments," "),"#ff7b72")};
 try{
 if(l==="ts"){var js=Babel.transform(code,{presets:["typescript"],filename:"a.ts"}).code;var v=/\bawait\b/.test(js)?await new AF2(js)():(0,eval)(js);if(v!==undefined)w(typeof v==="object"?JSON.stringify(v,null,1):String(v))}
 else if(l==="lua"){fengari.load(LUAPRE+code)()}
+else if(l==="clj"){var cr=scittle.core.eval_string(code);if(cr!==undefined&&cr!==null)w("=> "+String(cr))}
 else if(l==="php"){
 if(!window.__php){var P=window.PHPWasm;if(!P)throw new Error("PHP engine did not load");var last=null,okp=false;
 for(var pi=0;pi<LIBS.phpwasm.length&&!okp;pi++){try{var rt=await P.loadPHPRuntime(P.loader,{locateFile:function(u){return function(){return u}}(LIBS.phpwasm[pi])});window.__php=new P.PHP(rt);okp=true}catch(e){last=e}}
