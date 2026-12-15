@@ -175,7 +175,7 @@ for i in 1 2 3; do echo $i; done
 `],
 ['Groovy','groovy','cloud',String.raw`println "Hello from Groovy"
 `],
-['Clojure','clj','cloud',String.raw`(println "Hello from Clojure")
+['Clojure','clj','dev',String.raw`(println "Hello from Clojure")
 (println (map inc [1 2 3]))
 `],
 ['Elixir','ex','cloud',String.raw`IO.puts("Hello from Elixir")
