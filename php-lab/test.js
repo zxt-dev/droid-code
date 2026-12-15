@@ -5,9 +5,8 @@ globalThis.self = globalThis;
 require('/tmp/p/php-bundle.js');
 (async () => {
   const P = globalThis.PHPWasm;
-  console.log('exports:', Object.keys(P.loader).join(','));
   const url = 'http://127.0.0.1:8099/php_8_3.wasm';
-  const rt = await P.loadPHPRuntime(Object.assign({}, P.loader, { dependencyFilename: url }), {});
+  const rt = await P.loadPHPRuntime(P.loader, { locateFile: () => url });
   const php = new P.PHP(rt);
   const r = await php.run({ code: '<?php echo "Hello from PHP " . PHP_VERSION . "\\n"; foreach ([1,2,3] as $i) { echo $i, "\\n"; } echo strtoupper("ok");' });
   console.log('TEXT=' + JSON.stringify(r.text), 'ERR=' + JSON.stringify(r.errors));
