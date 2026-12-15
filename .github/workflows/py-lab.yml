@@ -1,0 +1,25 @@
+name: Python packages lab
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "py-lab/**"
+      - ".github/workflows/py-lab.yml"
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Download packages and run them
+        run: |
+          mkdir -p /tmp/py/idx && cd /tmp/py
+          B=https://cdn.jsdelivr.net/pyodide/v0.26.4/full
+          for f in pyodide.js pyodide.asm.js pyodide.asm.wasm python_stdlib.zip pyodide-lock.json; do curl -fsSL -o idx/$f $B/$f; done
+          npm init -y >/dev/null
+          (npm i pyodide@0.26.4 > /tmp/npm.log 2>&1) || { echo "::error title=PyLab::npm failed $(tail -3 /tmp/npm.log | tr '\n' ' ')"; exit 0; }
+          python3 "$GITHUB_WORKSPACE/py-lab/fetch.py" > /tmp/res.txt 2>&1 || echo "FETCH FAILED" >> /tmp/res.txt
+          node "$GITHUB_WORKSPACE/py-lab/test.js" >> /tmp/res.txt 2>&1 || true
+          echo "::notice title=PyLab::$(tr '\n' ' ' < /tmp/res.txt | cut -c1-1500)"
