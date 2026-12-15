@@ -8,6 +8,7 @@ on:
       - "preview.js"
       - "github.js"
       - "extras.js"
+      - "php-bundle.js"
       - "go-engine/main.go"
       - "android-plugin/**"
 permissions:
@@ -28,6 +29,7 @@ jobs:
         run: |
           mkdir www
           cp index.html preview.js github.js extras.js sw.js manifest.webmanifest icon-192.png icon-512.png www/
+          cp php-bundle.js www/ || true
       - name: Bundle offline Python
         run: |
           mkdir -p www/pyodide && cd www/pyodide
@@ -80,6 +82,14 @@ jobs:
           cp node_modules/biwascheme/release/biwascheme-min.js $GITHUB_WORKSPACE/www/vendor/biwascheme-min.js
           cp node_modules/tau-prolog/modules/core.js $GITHUB_WORKSPACE/www/vendor/tau-core.js
           cp node_modules/tau-prolog/modules/lists.js $GITHUB_WORKSPACE/www/vendor/tau-lists.js
+      - name: Bundle offline PHP
+        continue-on-error: true
+        run: |
+          mkdir -p www/vendor /tmp/phpw
+          cd /tmp/phpw
+          npm init -y >/dev/null
+          npm i @php-wasm/web-8-3@3.1.68 >/dev/null
+          cp node_modules/@php-wasm/web-8-3/asyncify/8_3_37/php_8_3.wasm $GITHUB_WORKSPACE/www/vendor/php_8_3.wasm
       - run: npm install
       - run: npx cap add android
       - name: Add offline Java runner
