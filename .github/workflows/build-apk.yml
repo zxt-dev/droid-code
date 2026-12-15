@@ -9,6 +9,7 @@ on:
       - "github.js"
       - "extras.js"
       - "php-bundle.js"
+      - "tools/pyfetch.py"
       - "go-engine/main.go"
       - "android-plugin/**"
 permissions:
@@ -98,6 +99,9 @@ jobs:
           npm init -y >/dev/null
           npm i scittle@0.8.34 >/dev/null
           cp node_modules/scittle/dist/scittle.js $GITHUB_WORKSPACE/www/vendor/scittle.js
+      - name: Bundle Python packages (numpy, pandas)
+        continue-on-error: true
+        run: python3 tools/pyfetch.py www/pyodide numpy pandas
       - run: npm install
       - run: npx cap add android
       - name: Add offline Java runner
