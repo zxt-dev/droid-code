@@ -61,3 +61,6 @@ PHP 8.3 now runs on device (WebAssembly build from WordPress Playground). On the
 
 ## Clojure
 Clojure (Scittle interpreter) runs on device: `.clj`, `.cljs` files and notebook cells. Bundled offline in the Android app.
+
+## Python packages
+`numpy` and `pandas` work in Python files, notebooks and HTML Python blocks. They are bundled offline in the Android app; the website downloads them on first use. Other Pyodide packages download on first use when online.
