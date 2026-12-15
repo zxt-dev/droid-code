@@ -90,7 +90,8 @@ function cyc(){setMode(((S.mode==null?1:S.mode)+1)%3);msg(MN[S.mode])}
 let pt;function pvSoon(now){if(S.mode==null)return setMode(1);if(BIN[S.act]&&S.mode!==2)return setMode(2);if(S.mode){clearTimeout(pt);pt=setTimeout(pvNow,now?0:600)}}
 function pvNow(){const n=S.act,e=ext(n);document.body.classList.toggle('nb',e==='nb');let d;try{const hk=/^html?$/.test(e)?null:Object.keys(S.files).find(k=>/\.html?$/i.test(k)&&S.files[k].indexOf(n)>=0);d=hk?build(hk,ext(hk),S.files[hk]):build(n,e,T.value)}catch(x){d=DK+'<pre style="color:#ff7b72">'+esc(String(x))+'</pre>'}$('pf').srcdoc=d}
 
-const SETUP=String.raw`import sqlite3,json,textwrap
+const SETUP=String.raw`import sqlite3,json,textwrap,warnings
+warnings.filterwarnings("ignore")
 db=sqlite3.connect(":memory:")
 def __dd(c): return textwrap.dedent(c)
 def __one(cur,out):
@@ -118,7 +119,7 @@ st.textContent="Python ready";setTimeout(function(){st.remove()},1500);
 for(var i=0;i<bl.length;i++){var b=bl[i],out=document.createElement("div"),t=b.dataset.target&&document.getElementById(b.dataset.target);
 if(t)t.appendChild(out);else b.parentNode.insertBefore(out,b.nextSibling);
 try{if(b.type==="text/sql"){out.innerHTML=JSON.parse(p.globals.get("__sql")(b.textContent)).map(tbl).join("")}
-else{var pre=document.createElement("pre");pre.style.cssText="margin:6px 0;white-space:pre-wrap";out.appendChild(pre);var w=function(s){pre.textContent+=s+"\n"};p.setStdout({batched:w});p.setStderr({batched:w});await p.runPythonAsync(p.globals.get("__dd")(b.textContent));if(!pre.textContent)pre.remove()}}
+else{var pre=document.createElement("pre");pre.style.cssText="margin:6px 0;white-space:pre-wrap";out.appendChild(pre);var w=function(s){pre.textContent+=s+"\n"};p.setStdout({batched:w});p.setStderr({batched:w});var cd=p.globals.get("__dd")(b.textContent);await p.loadPackagesFromImports(cd);await p.runPythonAsync(cd);if(!pre.textContent)pre.remove()}}
 catch(x){out.innerHTML="<pre style=color:#ff7b72;white-space:pre-wrap>"+esc(String(x.message||x))+"</pre>"}}
 }catch(x){st.style.background="#b62324";st.style.color="#fff";st.textContent="Python error: "+(x.message||x)}
 })()`;
@@ -174,7 +175,7 @@ try{
 if(c.l==="md"){if(!window.marked)await loadJs(MDURL);od.innerHTML=marked.parse(c.c)}
 else if(c.l==="html"){od.appendChild(document.createRange().createContextualFragment(c.c))}
 else if(c.l==="sql"){await ensurePy();var r=JSON.parse(PYO.globals.get("__sql")(c.c));od.innerHTML=r.map(tbl).join("")||"<i>OK</i>"}
-else if(c.l==="python"){await ensurePy();PYO.setStdout({batched:function(s){w(s)}});PYO.setStderr({batched:function(s){w(s,1)}});var v=await PYO.runPythonAsync(PYO.globals.get("__dd")(c.c));if(v!==undefined&&v!==null)w(String(v))}
+else if(c.l==="python"){await ensurePy();PYO.setStdout({batched:function(s){w(s)}});PYO.setStderr({batched:function(s){w(s,1)}});var cd=PYO.globals.get("__dd")(c.c);setSt("Loading packages...");await PYO.loadPackagesFromImports(cd);setSt("");var v=await PYO.runPythonAsync(cd);if(v!==undefined&&v!==null)w(String(v))}
 else if(["ts","lua","c","go","rb","scm","pl","php","clj"].indexOf(c.l)>=0){await runLang(c.l,c.c,w)}
 else{if(/\b(sql|py)\(/.test(c.c))await ensurePy();
 console.log=function(){w([].map.call(arguments,function(x){return typeof x==="object"?JSON.stringify(x,null,1):String(x)}).join(" "))};console.error=function(){w([].join.call(arguments," "),1)};
@@ -294,7 +295,7 @@ addEventListener('message',e=>{if(e.data&&e.data.cloud&&e.source===$('pf').conte
 const SHIM=String.raw`(function(){var of=window.fetch.bind(window),P={},n=0,BASE=__B__;
 window.addEventListener("message",function(e){var d=e.data;if(d&&d.lfid&&P[d.lfid]){var p=P[d.lfid];delete P[d.lfid];d.err?p[1](new Error("local file missing")):p[0](d.buf)}});
 window.fetch=function(u,o){var s=String(u&&u.url||u);
-if(BASE&&(s.indexOf(BASE+"/pyodide/")===0||s.indexOf(BASE+"/vendor/")===0)){return new Promise(function(ok,no){var id=++n;P[id]=[function(b){var t=/\.wasm$/.test(s)?"application/wasm":/\.json$/.test(s)?"application/json":"application/octet-stream";ok(new Response(b,{status:200,headers:{"Content-Type":t}}))},no];parent.postMessage({lf:s,id:id},"*")})}
+if(BASE&&(s.indexOf(BASE+"/pyodide/")===0||s.indexOf(BASE+"/vendor/")===0)){return new Promise(function(ok,no){var id=++n;P[id]=[function(b){var t=/\.wasm$/.test(s)?"application/wasm":/\.json$/.test(s)?"application/json":"application/octet-stream";ok(new Response(b,{status:200,headers:{"Content-Type":t}}))},function(er){if(s.indexOf(BASE+"/pyodide/")===0){of("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"+s.slice(BASE.length+9)).then(ok,no)}else no(er)}];parent.postMessage({lf:s,id:id},"*")})}
 return of(u,o)}})();`;
 const shimJS=()=>JS(SHIM.replace('__B__',()=>J(pyLocal()?location.origin:'')));
 addEventListener('message',async e=>{const d=e.data;if(!d||!d.lf||e.source!==$('pf').contentWindow)return;
