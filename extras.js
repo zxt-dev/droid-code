@@ -147,7 +147,7 @@ class Program {
     }
 }
 `],
-['PHP','php','cloud',String.raw`<?php
+['PHP','php','dev',String.raw`<?php
 echo "Hello from PHP\n";
 for ($i = 1; $i <= 3; $i++) { echo $i . "\n"; }
 `],
