@@ -117,7 +117,7 @@ window.py=function(c){return p.runPythonAsync(c)};
 window.sql=async function(q){var r=JSON.parse(p.globals.get("__sql")(q)),l=r[r.length-1];return l?l.rows.map(function(x){var o={};l.cols.forEach(function(c,i){o[c]=x[i]});return o}):[]};
 st.textContent="Python ready";setTimeout(function(){st.remove()},1500);
 for(var i=0;i<bl.length;i++){var b=bl[i],out=document.createElement("div"),t=b.dataset.target&&document.getElementById(b.dataset.target);
-if(t)t.appendChild(out);else b.parentNode.insertBefore(out,b.nextSibling);
+if(t)t.appendChild(out);else if(b.parentNode===document.head||!document.body||!document.body.contains(b))(document.body||document.documentElement).appendChild(out);else b.parentNode.insertBefore(out,b.nextSibling);
 try{if(b.type==="text/sql"){out.innerHTML=JSON.parse(p.globals.get("__sql")(b.textContent)).map(tbl).join("")}
 else{var pre=document.createElement("pre");pre.style.cssText="margin:6px 0;white-space:pre-wrap";out.appendChild(pre);var w=function(s){pre.textContent+=s+"\n"};p.setStdout({batched:w});p.setStderr({batched:w});var cd=p.globals.get("__dd")(b.textContent);await p.loadPackagesFromImports(cd);await p.runPythonAsync(cd);if(!pre.textContent)pre.remove()}}
 catch(x){out.innerHTML="<pre style=color:#ff7b72;white-space:pre-wrap>"+esc(String(x.message||x))+"</pre>"}}
