@@ -98,12 +98,14 @@ def __one(cur,out):
     if cur.description: out.append({"cols":[d[0] for d in cur.description],"rows":[list(r) for r in cur.fetchall()]})
 def __sql(code):
     out=[];cur=db.cursor();buf=""
-    for line in code.splitlines(True):
-        buf+=line
+    for part in code.split(";"):
+        buf+=part+";"
         if sqlite3.complete_statement(buf):
-            cur.execute(buf);__one(cur,out);buf=""
-    if buf.strip():
-        cur.execute(buf);__one(cur,out)
+            if buf.strip(" ;\n\t")!="":
+                cur.execute(buf);__one(cur,out)
+            buf=""
+    if buf.strip(" ;\n\t")!="":
+        cur.execute(buf.rstrip(";"));__one(cur,out)
     db.commit()
     return json.dumps(out,default=str)
 `;
