@@ -1,5 +1,5 @@
 (function(){
-const SUPPORT_URL='';
+const SUPPORT_URL='';const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const row=document.querySelector('#sheet .row');
 const add=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;row.appendChild(b)};
 const css=document.createElement('style');
