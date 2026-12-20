@@ -27,5 +27,5 @@ jobs:
           cat e2e/part1.js e2e/part2a.js e2e/part2b.js e2e/part2c.js > /tmp/pw/test.js
           cp e2e/cases.js /tmp/pw/cases.js
           cd /tmp/pw
-          ONLY=hello.py,hello.sql,mix.html,data.py,notebook node test.js 2>&1 | tee /tmp/e2e.txt || true
+          node test.js 2>&1 | tee /tmp/e2e.txt || true
           echo "::notice title=E2E::$(cut -c1-230 /tmp/e2e.txt | tr '\n' '~' | cut -c1-3600)"
