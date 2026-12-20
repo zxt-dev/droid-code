@@ -9,7 +9,10 @@
     const [okn, txtn] = await waitFor(page, re2, 240000, async (p) => {
       if (clicked) return;
       const fr = await (await p.$('#pf')).contentFrame();
-      if (fr && await fr.$('text=Run all')) { await fr.click('text=Run all'); clicked = true; }
+      if (fr) {
+        const hit = await fr.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /Run all/.test(x.textContent)); if (b) { b.click(); return true; } return false; });
+        if (hit) clicked = true;
+      }
     });
     log((okn ? 'PASS ' : 'FAIL ') + 'notebook :: clicked=' + clicked + ' :: ' + txtn.replace(/\s+/g, ' ').slice(0, 300));
     if (!okn) {
