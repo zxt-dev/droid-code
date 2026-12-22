@@ -1,3 +1,17 @@
+  if (!only || only.includes('visibility')) {
+    await page.goto(BASE);
+    await page.evaluate(() => localStorage.setItem('dc', JSON.stringify({ files: { 'v.js': 'console.log("vis")' }, open: ['v.js'], act: 'v.js', fs: 15, mode: 2 })));
+    await page.reload();
+    await waitFor(page, /vis/, 30000);
+    const hh = await page.$('#pf');
+    const fr = await hh.contentFrame();
+    const info = await fr.evaluate(() => {
+      const s = document.querySelector('script');
+      const cs = getComputedStyle(s);
+      return cs.display + ' scriptHeight=' + s.getBoundingClientRect().height + ' bodyHeight=' + document.body.getBoundingClientRect().height + ' compat=' + document.compatMode;
+    });
+    log('INFO script visibility :: ' + info);
+  }
   if (!only || only.includes('languages')) {
     await page.goto(BASE);
     await page.evaluate(() => localStorage.clear());
