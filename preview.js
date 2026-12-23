@@ -87,7 +87,7 @@ function build(n,e,c){const B=BIN[n];
 const MN=['Code only','Split view','Preview only'],MI=['⌨','◫','👁'];
 function setMode(m){S.mode=m;document.body.className='m'+m;$('pv').hidden=!m;$('ed').style.display=m===2?'none':'';$('bR').textContent=MI[m];persist();if(m)pvNow()}
 function cyc(){setMode(((S.mode==null?1:S.mode)+1)%3);msg(MN[S.mode])}
-let pt;function pvSoon(now){if(S.mode==null)return setMode(1);if(BIN[S.act]&&S.mode!==2)return setMode(2);if(S.mode){clearTimeout(pt);pt=setTimeout(pvNow,now?0:600)}}
+let pt;let pvInit=false;function pvSoon(now){if(!pvInit){pvInit=true;return setMode(S.mode==null?1:S.mode)}if(BIN[S.act]&&S.mode!==2)return setMode(2);if(S.mode){clearTimeout(pt);pt=setTimeout(pvNow,now?0:600)}}
 function pvNow(){const n=S.act,e=ext(n);document.body.classList.toggle('nb',e==='nb');let d;try{const hk=/^html?$/.test(e)?null:Object.keys(S.files).find(k=>/\.html?$/i.test(k)&&S.files[k].indexOf(n)>=0);d=hk?build(hk,ext(hk),S.files[hk]):build(n,e,T.value)}catch(x){d=DK+'<pre style="color:#ff7b72">'+esc(String(x))+'</pre>'}$('pf').srcdoc=d}
 
 const SETUP=String.raw`import sqlite3,json,textwrap,warnings
