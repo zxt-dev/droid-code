@@ -88,5 +88,5 @@ document.body.appendChild(io);
 add('Input',()=>{document.getElementById('sin').value=S.stdin||'';show(io)});
 io.onclick=e=>{if(e.target===io)return hide();if(e.target.id==='sok'){S.stdin=document.getElementById('sin').value;persist();hide();setTimeout(()=>pvSoon(1),150)}};
 }
-setTimeout(init,0);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
