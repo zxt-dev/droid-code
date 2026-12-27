@@ -1,4 +1,4 @@
-const pw = require('/tmp/pwa/node_modules/playwright-core');
+const WebSocket = require('/tmp/pwa/node_modules/ws');
 const JAVA = 'import java.util.*;\npublic class Main {\n  record P(String n, int s) {}\n  public static void main(String[] a) {\n    var l = List.of(new P("Ana", 90), new P("Ben", 75));\n    for (var p : l) System.out.println(p.n() + ": " + p.s());\n  }\n}\n';
 const GO = 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfor i := 1; i <= 3; i++ {\n\t\tfmt.Println("Go says", i)\n\t}\n}\n';
 const CPP = '#include <iostream>\nusing namespace std;\nint main() { for (int i = 1; i <= 3; i++) cout << "C++ says " << i << endl; return 0; }\n';
@@ -11,38 +11,53 @@ const tests = [
   ['hello.php', '<?php echo "php " . PHP_MAJOR_VERSION;', /php 8/, null, 120000],
   ['hello.rb', 'puts "rb #{6*7}"', /rb 42/, null, 120000],
 ];
-async function frameText(page) {
-  try {
-    const h = await page.$('#pf');
-    if (!h) return '';
-    const fr = await h.contentFrame();
-    if (!fr) return '';
-    return await fr.evaluate(() => (document.body ? document.body.innerText : ''));
-  } catch (e) { return ''; }
-}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const browser = await pw.chromium.connectOverCDP('http://127.0.0.1:9222');
-  const page = browser.contexts()[0].pages()[0];
-  console.log('PAGE ' + page.url());
+  const list = await (await fetch('http://127.0.0.1:9222/json')).json();
+  const target = list.find(t => t.type === 'page');
+  console.log('TARGET ' + (target && target.url));
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise(r => ws.on('open', r));
+  let id = 0;
+  const pend = {};
+  const ctxs = {};
+  ws.on('message', m => {
+    const d = JSON.parse(m);
+    if (d.id && pend[d.id]) { pend[d.id](d); delete pend[d.id]; }
+    else if (d.method === 'Runtime.executionContextCreated') { const c = d.params.context; if (c.auxData && c.auxData.isDefault) ctxs[c.auxData.frameId] = c.id; }
+    else if (d.method === 'Runtime.executionContextDestroyed') { for (const k in ctxs) if (ctxs[k] === d.params.executionContextId) delete ctxs[k]; }
+    else if (d.method === 'Runtime.executionContextsCleared') { for (const k in ctxs) delete ctxs[k]; }
+  });
+  const send = (method, params) => new Promise(r => { const i = ++id; pend[i] = r; ws.send(JSON.stringify({ id: i, method: method, params: params || {} })); });
+  await send('Page.enable');
+  await send('Runtime.enable');
+  const tree = await send('Page.getFrameTree');
+  const mainId = tree.result.frameTree.frame.id;
+  const evalMain = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); return r.result && r.result.result ? r.result.result.value : undefined; };
+  const evalFrame = async (expr) => {
+    const k = Object.keys(ctxs).find(x => x !== mainId);
+    if (!k) return undefined;
+    const r = await send('Runtime.evaluate', { expression: expr, contextId: ctxs[k], returnByValue: true });
+    return r.result && r.result.result ? r.result.result.value : undefined;
+  };
+  console.log('NATIVE ' + (await evalMain('!!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())')) + ' ONLINE ' + (await evalMain('navigator.onLine')));
   for (const [name, code, re, btn, ms] of tests) {
-    await page.evaluate(([n, c]) => { localStorage.setItem('dc', JSON.stringify({ files: { [n]: c }, open: [n], act: n, fs: 15, mode: 2 })); }, [name, code]);
-    await page.reload();
-    let clicked = false, txt = '', ok = false;
+    const state = JSON.stringify({ files: { [name]: code }, open: [name], act: name, fs: 15, mode: 2 });
+    await evalMain('localStorage.setItem("dc", ' + JSON.stringify(state) + ')');
+    await send('Page.reload');
+    await sleep(4000);
+    let ok = false, txt = '', clicked = false;
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
-      txt = await frameText(page);
+      txt = (await evalFrame('document.body ? document.body.innerText : ""')) || '';
       if (btn && !clicked) {
-        try {
-          const h = await page.$('#pf');
-          const fr = await h.contentFrame();
-          const hit = await fr.evaluate(b => { const x = [...document.querySelectorAll('button')].find(y => y.textContent.includes(b)); if (x) { x.click(); return true; } return false; }, btn);
-          if (hit) clicked = true;
-        } catch (e) {}
+        const hit = await evalFrame('(() => { const x = [...document.querySelectorAll("button")].find(y => y.textContent.includes(' + JSON.stringify(btn) + ')); if (x) { x.click(); return true; } return false; })()');
+        if (hit) clicked = true;
       }
       if (re.test(txt)) { ok = true; break; }
-      await page.waitForTimeout(1500);
+      await sleep(1500);
     }
     console.log((ok ? 'PASS ' : 'FAIL ') + name + ' :: ' + txt.replace(/\s+/g, ' ').slice(0, 170));
   }
-  await browser.close();
+  ws.close();
 })().catch(e => { console.log('CRASH ' + String(e).slice(0, 300)); });
