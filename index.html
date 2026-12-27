@@ -62,7 +62,7 @@ body.m2 #sym{display:none}
 <div class="ov" id="run" hidden><div class="row" style="padding:6px;background:var(--p)"><b style="flex:1;padding-left:6px">Preview</b><button id="rc">✕ Close</button></div><iframe id="fr" sandbox="allow-scripts allow-modals allow-forms"></iframe></div>
 <div id="toast"></div>
 <input type="file" id="pick" multiple hidden>
-<script src="preview.js"></script><script src="github.js"></script><script src="extras.js"></script>
+<script src="preview.js"></script><script src="github.js"></script><script src="extras.js"></script><script src="editor.js"></script>
 <script>
 const $=id=>document.getElementById(id),T=$('ta'),H=$('hl'),G=$('gut');
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -98,7 +98,7 @@ let nl=0;
 function upd(){H.innerHTML=hi(T.value,curLang())+'\n';const n=T.value.split('\n').length;if(n!==nl){nl=n;let g='';for(let i=1;i<=n;i++)g+=i+'\n';G.textContent=g}rPos()}
 function rPos(){const s=T.selectionStart,b=T.value.slice(0,s);$('ps').textContent='Ln '+b.split('\n').length+', Col '+(s-b.lastIndexOf('\n'));$('lb').textContent=(ext(S.act)||'txt').toUpperCase()+' · '+nl+' lines'}
 function rTabs(){$('tabs').innerHTML=S.open.map(n=>'<div class="tab'+(n===S.act?' on':'')+'" data-n="'+esc(n)+'"><span>'+esc(n)+'</span><b data-x="'+esc(n)+'">✕</b></div>').join('');const o=$('tabs').querySelector('.on');if(o)o.scrollIntoView({inline:'nearest',block:'nearest'})}
-function rList(){$('list').innerHTML=Object.keys(S.files).map(n=>'<div class="fi" data-n="'+esc(n)+'"><span>'+esc(n)+'</span><button data-r="1">✎</button><button data-d="1">🗑</button></div>').join('')}
+function rList(){let last='';$('list').innerHTML=Object.keys(S.files).sort().map(n=>{const i=n.lastIndexOf('/'),d=i>0?n.slice(0,i):'';let h='';if(d!==last){last=d;if(d)h+='<div class="fi" style="color:var(--m)">📁 '+esc(d)+'</div>'}return h+'<div class="fi" data-n="'+esc(n)+'"'+(d?' style="padding-left:18px"':'')+'><span>'+esc(n.slice(i+1))+'</span><button data-r="1">✎</button><button data-d="1">🗑</button></div>'}).join('')}
 function openFile(n){S.act=n;if(!S.open.includes(n))S.open.push(n);T.value=S.files[n];T.scrollTop=T.scrollLeft=0;$('fn').textContent=n;rTabs();upd();sync();persist();pvSoon(1)}
 function uniq(n){if(!(n in S.files))return n;const d=n.lastIndexOf('.'),b=d>0?n.slice(0,d):n,e=d>0?n.slice(d):'';let i=2;while((b+'-'+i+e) in S.files)i++;return b+'-'+i+e}
 function newFile(n,c){n=uniq(n);S.files[n]=c||'';openFile(n)}
@@ -131,7 +131,7 @@ $('tabs').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x
 $('bM').onclick=()=>{rList();show($('sheet'))};
 $('sheet').onclick=e=>{
  if(e.target.id==='sheet')return hide();
- const f=e.target.closest('.fi');if(!f)return;const n=f.dataset.n;
+ const f=e.target.closest('.fi');if(!f)return;const n=f.dataset.n;if(!n)return;
  if(e.target.dataset.r)ren(n);else if(e.target.dataset.d)del(n);else{hide();openFile(n)}};
 $('bN').onclick=()=>{const v=(prompt('New file name','untitled.js')||'').trim();if(v){hide();newFile(v)}};
 $('bO').onclick=()=>$('pick').click();
