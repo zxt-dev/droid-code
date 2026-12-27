@@ -8,6 +8,7 @@ on:
       - "preview.js"
       - "github.js"
       - "extras.js"
+      - "editor.js"
       - "php-bundle.js"
       - "tools/pyfetch.py"
       - "go-engine/main.go"
@@ -29,8 +30,9 @@ jobs:
       - name: Prepare web files
         run: |
           mkdir www
-          cp index.html preview.js github.js extras.js sw.js manifest.webmanifest icon-192.png icon-512.png www/
+          cp index.html preview.js github.js extras.js editor.js sw.js manifest.webmanifest icon-192.png icon-512.png www/
           cp php-bundle.js www/ || true
+          cp gateway.js www/ || true
       - name: Bundle offline Python
         run: |
           mkdir -p www/pyodide && cd www/pyodide
@@ -102,6 +104,16 @@ jobs:
       - name: Bundle Python packages (numpy, pandas)
         continue-on-error: true
         run: python3 tools/pyfetch.py www/pyodide numpy pandas
+      - name: Bundle formatter and syntax checker
+        continue-on-error: true
+        run: |
+          mkdir -p www/vendor/prettier/plugins /tmp/fmt
+          cd /tmp/fmt
+          npm init -y >/dev/null
+          npm i prettier@3.6.2 acorn@8.15.0 >/dev/null
+          cp node_modules/prettier/standalone.js $GITHUB_WORKSPACE/www/vendor/prettier/
+          for p in babel estree typescript html postcss markdown yaml; do cp node_modules/prettier/plugins/$p.js $GITHUB_WORKSPACE/www/vendor/prettier/plugins/; done
+          cp node_modules/acorn/dist/acorn.min.js $GITHUB_WORKSPACE/www/vendor/acorn.min.js
       - run: npm install
       - run: npx cap add android
       - name: Add offline Java runner
