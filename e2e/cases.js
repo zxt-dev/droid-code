@@ -15,5 +15,12 @@ module.exports.tests = [
   ['data.md', '# Title\n\nsome **bold**', /Title/, 40000],
   ['data.json', '{"a":[1,2,{"b":3}]}', /a/, 40000],
   ['data.csv', 'x,y\n1,2\n3,4', /x[\s\S]*y/, 40000],
+  ['in.py', 'name = input("Name? ")\nprint("Hi", name)', /Hi Ana/, 120000, 'Ana'],
+  ['in.js', 'const n = prompt("Name?");\nconsole.log("got", n);', /got Bob/, 40000, 'Bob'],
+  ['in.lua', 'local n = io.read()\nprint("lua", n)', /lua\s+Cy/, 60000, 'Cy'],
+  ['in.rb', 'puts "rb " + gets.to_s.strip', /rb Di/, 150000, 'Di'],
+  ['loop.py', 'while True:\n    pass', /Stopped/, 120000],
+  ['loop.js', 'while (true) {}', /Stopped/, 60000],
+  ['loop.lua', 'while true do end', /Stopped/, 60000],
 ];
 module.exports.NB = '#%% sql\nCREATE TABLE exp(item TEXT, cost REAL);\nINSERT INTO exp VALUES(\'Food\',120.5),(\'Bus\',45);\nSELECT * FROM exp;\n#%% python\nprint("sum", db.execute("select sum(cost) from exp").fetchone()[0])\n#%% js\nconst r = await sql("select item from exp order by cost desc limit 1");\nconsole.log("top", r[0].item)\n#%% lua\nprint("lua cell", 1+1)\n#%% scm\n(display "scm cell")\n#%% clj\n(println "clj cell")\n#%% php\necho "php cell";\n';
